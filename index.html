@@ -306,7 +306,7 @@
         <p class="help">
           La voiture avance <b>toute seule</b>, mais elle ne tourne que sous tes pouces : <b>◀</b> et <b>▶</b> !<br>
           🗺️ Circuit <b>IMMENSE</b> : chicane, prairie fleurie, S en forêt, crête, col de montagne, épingle, canyon, longue ligne droite, bord du lac, descente en courbe — un tour d'environ <b>1 min 15</b>.<br>
-          🏁 Aucun power-up : course pure, au pilotage. Tes 2 adversaires roulent à <b>100 %</b> de ta vitesse.<br>
+          🏁 Aucun power-up : course pure, au pilotage. Tes 2 adversaires roulent à <b>120 %</b> de ta vitesse, donc 20 % plus vite que toi !<br>
           🎮 Manette : <b>stick</b> pour diriger · <b>A</b> pour jouer
         </p>
       </div>
@@ -791,14 +791,15 @@ var DECEL = -MAX_SPEED / 6, OFFROAD_DECEL = -MAX_SPEED / 2.2;
 var OFFROAD_LIMIT = MAX_SPEED * 0.45, CENTRIFUGAL = 0.15;   /* virages qui poussent à peine */
 /* Vitesse de croisière automatique du joueur, en fraction de MAX_SPEED :
    à fond en ligne droite, elle baisse d'elle-même dans les virages.
-   Les adversaires suivent exactement le même profil, à 100 % de la
-   vitesse du joueur partout, en ligne droite comme en courbe
-   (accélération et ralentissement compris), sans élastique qui
-   fausserait ce rapport. À conduite égale, personne ne creuse
-   l'écart : seuls un freinage, une sortie de route, un choc du
-   joueur — ou son gaz manuel en bonus — font la différence. */
+   Les adversaires suivent exactement le même profil, mais à 120 % de
+   la vitesse du joueur partout — donc 20 % plus vite que lui — en
+   ligne droite comme en courbe (accélération et ralentissement
+   compris), sans élastique qui fausserait ce rapport. Ils creusent
+   donc l'écart tout seuls : il faudra piloter propre, sans freinage
+   ni sortie de route, et utiliser le gaz manuel en bonus pour
+   espérer les rattraper. */
 function cruiseForCurve(curve) { return clamp(0.94 - Math.abs(curve) * 0.07, 0.64, 0.94); }
-var OPPONENT_FACTOR = 1.0;
+var OPPONENT_FACTOR = 1.2;   /* adversaires à 120 % de la vitesse du joueur */
 var PLAYER_AUTO_ACCEL = ACCEL * (0.35 + 0.65 * 0.95);   /* accélération du joueur en avance automatique */
 var SPRITE_SCALE = 0.46 * (1 / 80);
 var PLAYER_W = 72 * SPRITE_SCALE;             /* en unités de demi-route */
@@ -1065,7 +1066,7 @@ function buildTrack() {
    à droite. Le joueur part donc 2e sur 3, avec une seule voiture à
    dépasser pour gagner, au lieu d'un peloton entier devant lui. Ils sont
    à l'arrêt pendant le compte à rebours et accélèrent au GO, tous les
-   deux à 100 % de la vitesse de croisière du joueur (voir updateCars). */
+   deux à 120 % de la vitesse de croisière du joueur (voir updateCars). */
 function makeCar(def) {
   var car = { name: def.name, kind: def.kind || "bot",
               color: CAR_COLORS[def.sprite].pal[0], sprite: def.sprite,
@@ -1460,8 +1461,8 @@ function addFloater(text, color) {
 function updateCars(dt) {
   for (var i = 0; i < cars.length; i++) {
     var car = cars[i];
-    /* 100 % de la vitesse du joueur : même vitesse de croisière que
-         lui pour le virage où ils se trouvent, sans aucun malus */
+    /* 120 % de la vitesse du joueur : sa vitesse de croisière pour le
+         virage où ils se trouvent, majorée de 20 % (OPPONENT_FACTOR) */
       if (state === "race") {
         car.targetSpeed = MAX_SPEED * cruiseForCurve(findSegment(car.z).curve) * OPPONENT_FACTOR;
       }
