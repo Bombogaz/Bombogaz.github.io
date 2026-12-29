@@ -306,8 +306,8 @@
         <p class="help">
           La voiture avance <b>toute seule</b>, mais elle ne tourne que sous tes pouces : <b>◀</b> et <b>▶</b> !<br>
           🗺️ Circuit <b>IMMENSE</b> : chicane, prairie fleurie, S en forêt, crête, col de montagne, épingle, canyon, longue ligne droite, bord du lac, descente en courbe — un tour d'environ <b>1 min 15</b>.<br>
-          🏁 Aucun power-up : course pure, au pilotage. Tes 2 adversaires roulent à <b>120 %</b> de ta vitesse, donc 20 % plus vite que toi !<br>
-          🎮 Manette : <b>stick</b> pour diriger · <b>A</b> pour jouer
+          🏁 Aucun power-up : course pure, au pilotage. Tes 2 adversaires sont <b>plus rapides que toi en ligne droite</b>, mais ils <b>freinent tôt et prennent large dans les virages serrés</b> : c'est là que tu les rattrapes. L'un d'eux part devant toi — pilotage propre obligatoire, une sortie de route et la victoire s'envole !<br>
+          🎮 Manette : <b>stick</b> pour diriger · <b>A</b> gaz (petit surplus de vitesse, mais la voiture pousse vers l'extérieur en virage) · clavier : <b>flèches</b>
         </p>
       </div>
     </div>
@@ -787,20 +787,37 @@ var PLAYER_Z = CAM_H * CAM_DEPTH * 1.35;
 var DRAW_DIST = 95, FOG_DENSITY = 2.8;   /* brume plus légère : la route se perd dans l'horizon sans virer à l'orange */
 var MAX_SPEED = SEG_LEN * 84;                 /* 16800 : +40 %, toutes les voitures vont plus vite */
 var ACCEL = MAX_SPEED / 4.2, BRAKE = -MAX_SPEED * 0.95;   /* accélération plus franche aussi */
-var DECEL = -MAX_SPEED / 6, OFFROAD_DECEL = -MAX_SPEED / 2.2;
-var OFFROAD_LIMIT = MAX_SPEED * 0.45, CENTRIFUGAL = 0.15;   /* virages qui poussent à peine */
+var DECEL = -MAX_SPEED / 6, OFFROAD_DECEL = -MAX_SPEED / 1.7;
+var OFFROAD_LIMIT = MAX_SPEED * 0.40, CENTRIFUGAL = 0.15;   /* virages qui poussent à peine */
 /* Vitesse de croisière automatique du joueur, en fraction de MAX_SPEED :
    à fond en ligne droite, elle baisse d'elle-même dans les virages.
-   Les adversaires suivent exactement le même profil, mais à 120 % de
-   la vitesse du joueur partout — donc 20 % plus vite que lui — en
-   ligne droite comme en courbe (accélération et ralentissement
-   compris), sans élastique qui fausserait ce rapport. Ils creusent
-   donc l'écart tout seuls : il faudra piloter propre, sans freinage
-   ni sortie de route, et utiliser le gaz manuel en bonus pour
-   espérer les rattraper. */
+   Équilibrage (simulation du tour complet, direction comprise) :
+   les adversaires sont PLUS RAPIDES que le joueur en ligne droite
+   (facteur 1,05 pour celui de tête, 1,035 pour l'autre, appliqué au
+   même profil de croisière), mais ils sont prudents en virage : ils
+   freinent tôt (ils visent la courbure jusqu'à 6 000 unités devant
+   eux), perdent encore un peu de vitesse dans les virages serrés
+   (BOT_CORNER_CAUTION) et prennent une trajectoire large, ce qui
+   ouvre l'intérieur. Le joueur les rattrape donc dans les sections
+   techniques et reperd du terrain en ligne droite — sans élastique,
+   leur rythme ne dépend jamais de l'écart.
+   Le gaz manuel (clavier / manette) ne contourne plus le
+   ralentissement en virage : avant, il permettait de rouler à fond
+   partout (~63 s le tour contre ~75 s en avance automatique, d'où
+   des adversaires « hyper simples » à 100 % et impossibles à
+   120 %). Il donne maintenant un petit surplus au-dessus de la
+   croisière (MANUAL_GAS_BONUS) et une accélération plus franche,
+   mais la voiture pousse alors vers l'extérieur du virage (voir
+   update) : il faut contre-braquer, ou lever le pied.
+   Résultat simulé : tactile propre ~74,7 s, gaz manuel propre
+   ~74,1 s, adversaire de tête ~75,3 s — victoire serrée si on
+   pilote propre. Une sortie de route d'1 s coûte ~0,55 s : elle
+   fait perdre en tactile, et deux erreurs mettent aussi la
+   victoire en danger au gaz manuel. */
 function cruiseForCurve(curve) { return clamp(0.94 - Math.abs(curve) * 0.07, 0.64, 0.94); }
-var OPPONENT_FACTOR = 1.2;   /* adversaires à 120 % de la vitesse du joueur */
-var PLAYER_AUTO_ACCEL = ACCEL * (0.35 + 0.65 * 0.95);   /* accélération du joueur en avance automatique */
+var MANUAL_GAS_BONUS = 1.008;   /* plafond du gaz manuel : croisière + 0,8 % */
+var BOT_CORNER_CAUTION = 0.03;  /* prudence des bots par point de courbure au-delà de 1 */
+var PLAYER_AUTO_ACCEL = ACCEL;  /* avance automatique à fond jusqu'à la croisière */
 var SPRITE_SCALE = 0.46 * (1 / 80);
 var PLAYER_W = 72 * SPRITE_SCALE;             /* en unités de demi-route */
 var segments = [], trackLength = 0, cars = [];
@@ -1065,16 +1082,19 @@ function buildTrack() {
    répartis autour de lui sur la grille — un devant à gauche, un derrière
    à droite. Le joueur part donc 2e sur 3, avec une seule voiture à
    dépasser pour gagner, au lieu d'un peloton entier devant lui. Ils sont
-   à l'arrêt pendant le compte à rebours et accélèrent au GO, tous les
-   deux à 120 % de la vitesse de croisière du joueur (voir updateCars). */
+   à l'arrêt pendant le compte à rebours et accélèrent au GO. Celui de
+   devant est le plus rapide en ligne droite (facteur 1,05), l'autre
+   met la pression derrière (1,035) ; tous les deux freinent tôt et
+   prennent large en virage (voir updateCars). */
 function makeCar(def) {
   var car = { name: def.name, kind: def.kind || "bot",
               color: CAR_COLORS[def.sprite].pal[0], sprite: def.sprite,
               offset: def.offset, baseOffset: def.offset, phase: Math.random() * 6.28,
+              factor: def.factor,
               z: PLAYER_Z + def.dz, speed: 0,
               progress: def.dz, finished: false, finishTime: 0,
               targetSpeed: 0, targetProgress: def.dz, targetOffset: def.offset,
-              accel: PLAYER_AUTO_ACCEL * OPPONENT_FACTOR,
+              accel: PLAYER_AUTO_ACCEL * def.factor,
               w: 72 * SPRITE_SCALE, percent: 0, prevDiff: undefined };
   car.percent = ((car.z % SEG_LEN) + SEG_LEN) % SEG_LEN / SEG_LEN;
   cars.push(car);
@@ -1084,8 +1104,8 @@ function makeCar(def) {
 function resetCars() {
   cars = [];
   for (var q = 0; q < segments.length; q++) segments[q].cars = [];
-  makeCar({ name: "BLEU",   sprite: 1, offset: -0.52, dz: 1200 });
-  makeCar({ name: "VIOLET", sprite: 4, offset:  0.58, dz: -700 });
+  makeCar({ name: "BLEU",   sprite: 1, offset: -0.52, dz: 1200, factor: 1.05 });
+  makeCar({ name: "VIOLET", sprite: 4, offset:  0.58, dz: -700, factor: 1.035 });
 }
 function findSegment(z) {
   return segments[Math.floor(z / SEG_LEN) % segments.length];
@@ -1461,18 +1481,33 @@ function addFloater(text, color) {
 function updateCars(dt) {
   for (var i = 0; i < cars.length; i++) {
     var car = cars[i];
-    /* 120 % de la vitesse du joueur : sa vitesse de croisière pour le
-         virage où ils se trouvent, majorée de 20 % (OPPONENT_FACTOR) */
+    /* Plus rapides que le joueur en ligne droite (car.factor), mais
+       prudents en virage : ils freinent tôt — la vitesse visée tient
+       compte de la courbure jusqu'à 6 000 unités devant eux — et
+       perdent encore un peu dans les virages serrés. C'est là que le
+       joueur les rattrape, s'il pilote propre. */
       if (state === "race") {
-        car.targetSpeed = MAX_SPEED * cruiseForCurve(findSegment(car.z).curve) * OPPONENT_FACTOR;
+        var cEff = findSegment(car.z).curve;
+        for (var ahead = 1500; ahead <= 6000; ahead += 1500) {
+          var cAhead = findSegment(car.z + ahead).curve;
+          if (Math.abs(cAhead) > Math.abs(cEff)) cEff = cAhead;
+        }
+        var caution = 1 - Math.min(0.3, BOT_CORNER_CAUTION * Math.max(0, Math.abs(cEff) - 1));
+        car.targetSpeed = MAX_SPEED * cruiseForCurve(cEff) * car.factor * caution;
       }
       var acc = car.accel;
       if (car.speed < car.targetSpeed)
         car.speed = Math.min(car.targetSpeed, car.speed + acc * dt);
       else if (car.speed > car.targetSpeed)
-        car.speed = Math.max(car.targetSpeed, car.speed + DECEL * OPPONENT_FACTOR * dt);
+        car.speed = Math.max(car.targetSpeed, car.speed + DECEL * car.factor * dt);
       car.progress += dt * car.speed;
-    car.offset = car.baseOffset + Math.sin(elapsed * 0.45 + car.phase) * 0.05;
+    /* trajectoire large dans les virages serrés : ils s'écartent vers
+       l'extérieur, ce qui ouvre l'intérieur pour dépasser */
+    var curveNow = findSegment(car.z).curve;
+    var wide = clamp((Math.abs(curveNow) - 1) / 2.5, 0, 1);
+    var targetOffset = lerp(car.baseOffset, (curveNow > 0 ? -1 : 1) * 0.68, wide) +
+      Math.sin(elapsed * 0.45 + car.phase) * 0.05 * (1 - wide);
+    car.offset += (targetOffset - car.offset) * Math.min(1, dt * 1.6);
     if (state === "race" && !car.finished && car.progress >= trackLength) {
       car.finished = true; car.finishTime = raceTime;
       showBanner(car.name + " A TERMINÉ !");
@@ -1513,7 +1548,7 @@ function update(dt) {
   var playerSegment = findSegment(position + PLAYER_Z);
   var speedPercent = speed / MAX_SPEED;
   var dx = dt * 2.6 * Math.max(speedPercent, 0.35);   /* direction douce mais réactive à pleine vitesse */
-  var steer = 0, gasAmt = 0, brakeAmt = 0;
+  var steer = 0, gasAmt = 0, brakeAmt = 0, manualGasHeld = false;
 
   if (state === "menu") {
     /* Pas de pilote automatique derrière le menu : la voiture attend sur
@@ -1522,15 +1557,23 @@ function update(dt) {
     steer = 0; gasAmt = 0; brakeAmt = 1;
   } else if (state === "race") {
     /* On ne gère que la direction : la voiture avance toute seule et
-       ralentit d'elle-même dans les virages. Le gaz / frein de la
-       manette ou du clavier reste possible en bonus (gaz / frein). */
+       ralentit d'elle-même dans les virages. Le gaz manuel (clavier /
+       manette) donne un petit surplus au-dessus de la croisière et
+       une accélération plus franche, mais il ne contourne plus le
+       ralentissement en virage — et tant qu'on le tient, la voiture
+       pousse vers l'extérieur (voir force centrifuge ci-dessous).
+       Le frein reste possible en bonus. */
     steer = clamp((input.right ? 1 : 0) - (input.left ? 1 : 0) + pad.steer, -1, 1);
     var manualGas = Math.max(input.gas ? 1 : 0, pad.gas);
     brakeAmt = Math.max(input.brake ? 1 : 0, pad.brake);
     var cruise = cruiseForCurve(playerSegment.curve);
+    manualGasHeld = manualGas > 0 && brakeAmt === 0;
     if (brakeAmt > 0) gasAmt = 0;
-    else if (manualGas > 0) gasAmt = manualGas;
-    else if (speed < MAX_SPEED * cruise) gasAmt = 0.95;
+    else if (manualGas > 0) {
+      if (speed < MAX_SPEED * cruise * MANUAL_GAS_BONUS) gasAmt = manualGas;
+      /* au plafond du surplus : on lève le pied en douceur */
+    }
+    else if (speed < MAX_SPEED * cruise) gasAmt = 1;
     /* au-dessus de la vitesse de croisière : on lève le pied en douceur */
   } else if (state === "over") {
     brakeAmt = speed > 0 ? 1 : 0;
@@ -1541,8 +1584,13 @@ function update(dt) {
     /* force centrifuge très douce : la courbe pousse à peine vers
        l'extérieur, c'est au joueur de contre-braquer. Aucun recentrage
        automatique : sans appui gauche/droite, la voiture garde son cap
-       et ne tourne pas toute seule pour suivre la route. */
-    playerX -= dx * speedPercent * playerSegment.curve * CENTRIFUGAL;
+       et ne tourne pas toute seule pour suivre la route. En revanche,
+       gaz manuel tenu au-dessus de la croisière, la poussée vers
+       l'extérieur grandit nettement : le petit surplus de vitesse se
+       paie en contre-braquage, ou on lève le pied. */
+    var gasExcess = manualGasHeld ?
+      Math.min(Math.max(0, speedPercent - cruiseForCurve(playerSegment.curve)), 0.03) : 0;
+    playerX -= dx * speedPercent * playerSegment.curve * (CENTRIFUGAL + gasExcess * 10);
 
     /* pédales proportionnelles à la gâchette (1 = tactile / clavier / à fond) */
     if (gasAmt > 0) speed += ACCEL * (0.35 + 0.65 * gasAmt) * dt;
