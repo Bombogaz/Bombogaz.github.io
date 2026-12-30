@@ -162,6 +162,7 @@
   }
   .chipRow { display: flex; gap: 6px; }
   .mapGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .mapChip { font-size: 11px; padding: 6px 2px; }
   .setChip {
     flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
     cursor: pointer; border: 2px solid rgba(255,255,255,.45);
@@ -303,6 +304,10 @@
     /* panneau de réglages ouvert : le conseil de rotation s'efface
        au lieu de recouvrir les choix de langue et de map */
     #sysBtns:has(#settingsBtns.open) ~ #rotateHint { display: none; }
+    /* idem quand un panneau plein écran est ouvert (coupes, boutique, profil) */
+    #stage:has(#cupOverlay:not(.hidden)) #rotateHint,
+    #stage:has(#shopOverlay:not(.hidden)) #rotateHint,
+    #stage:has(#profileOverlay:not(.hidden)) #rotateHint { display: none; }
     .steerBtn { width: 72px; height: 72px; font-size: 34px; }
     :root { --mapW: 102px; }
     #padStatus { top: calc(3% + var(--mapW) * 0.75 + 112px); font-size: 12px; padding: 3px 8px; max-width: 56%; }
@@ -453,6 +458,189 @@
     .shopCard canvas { width: 88px; }
     .shopPanel { padding: 10px 10px 8px; }
   }
+
+  /* ---------- Progression, coupes, replay ---------- */
+  .startBtn.cupBtn {
+    background: linear-gradient(180deg, #37e08b, #159a57); color: #06301a;
+    box-shadow: 0 7px 0 #0b5c33, 0 14px 34px rgba(0,0,0,.55); animation: none;
+  }
+  .startBtn.cupBtn:active { box-shadow: 0 2px 0 #0b5c33; }
+  .startBtn.replayBtn {
+    background: linear-gradient(180deg, #7df9ff, #1fb6ff); color: #06283d;
+    box-shadow: 0 7px 0 #0d5a80, 0 14px 34px rgba(0,0,0,.55); animation: none;
+  }
+  .startBtn.replayBtn:active { box-shadow: 0 2px 0 #0d5a80; }
+  .menuBtns .startBtn { font-size: clamp(15px, 3.4vmin, 24px);
+    padding: clamp(11px, 2.4vmin, 18px) clamp(16px, 3.6vmin, 30px); }
+  #menuOverlay .panel, #overOverlay .panel {
+    max-height: 97dvh; overflow-y: auto; scrollbar-width: none; padding: 4px 6px;
+  }
+  #menuOverlay .panel::-webkit-scrollbar, #overOverlay .panel::-webkit-scrollbar { display: none; }
+  #menuInfo { display: flex; gap: 10px; justify-content: center; align-items: stretch;
+    flex-wrap: wrap; margin-top: 2vmin; }
+  .infoBox { background: rgba(10,6,28,.74); border: 2px solid rgba(255,255,255,.45);
+    border-radius: 14px; padding: 8px 14px 9px; min-width: min(300px, 92vw);
+    text-align: left; box-shadow: 3px 3px 0 rgba(0,0,0,.45); }
+  .infoTitle { color: #ffd76e; font-weight: 700; text-align: center;
+    font-size: clamp(14px, 2.6vmin, 19px); letter-spacing: .04em;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.6); }
+  .xpBar { height: 12px; background: rgba(255,255,255,.16);
+    border: 2px solid rgba(255,255,255,.55); border-radius: 999px;
+    overflow: hidden; margin: 6px auto 4px; max-width: 320px; }
+  .xpFill { height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #37e08b, #ffd76e); }
+  .xpText { text-align: center; color: #cfd8ff; font-weight: 700;
+    font-size: clamp(12px, 2.2vmin, 15px); }
+  .mapWeather { text-align: center; font-weight: 700; color: #cfd8ff;
+    font-size: clamp(11px, 2vmin, 14px); margin-top: 2px; white-space: nowrap; }
+  #overOverlay .finalStats { font-size: clamp(14px, 3vmin, 22px); line-height: 1.55; }
+  #overOverlay .xpBar { max-width: 300px; }
+  .finalStats .xpLine { color: #37e08b; }
+  #replayBar { position: absolute; z-index: 13; left: 50%; transform: translateX(-50%);
+    bottom: calc(3.5% + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: none; align-items: center; gap: 12px;
+    background: rgba(10,6,28,.82); border: 2px solid #7df9ff; border-radius: 999px;
+    padding: 7px 10px 7px 18px; font-weight: 700; white-space: nowrap;
+    font-size: clamp(13px, 2.6vmin, 18px); color: #fff;
+    box-shadow: 3px 3px 0 rgba(0,0,0,.5); }
+  #replayBar.show { display: flex; }
+  #btnSkipReplay { cursor: pointer; border: 2px solid #fff; border-radius: 999px;
+    font-family: var(--font); font-weight: 700; font-size: inherit;
+    padding: 6px 14px; color: #06283d;
+    background: linear-gradient(180deg, #7df9ff, #1fb6ff); }
+  #btnSkipReplay:active { transform: scale(.95); }
+  @media (max-height: 460px) {
+    .gameTitle.logo { font-size: clamp(26px, 9vh, 44px); }
+    .subtitle { font-size: 12px; margin-top: 2px; }
+    .menuBtns { margin-top: 8px; gap: 8px; }
+    .menuBtns .startBtn { font-size: 16px; padding: 9px 16px; }
+    #menuInfo { margin-top: 8px; gap: 8px; }
+    .infoBox { padding: 5px 12px 6px; }
+    .infoTitle { font-size: 14px; }
+    .xpBar { height: 9px; margin: 4px auto 2px; }
+    .xpText { font-size: 12px; }
+    #overOverlay .finalStats { font-size: 14px; line-height: 1.4; margin-top: 4px; }
+  }
+  @media (orientation: portrait) {
+    #menuInfo { flex-direction: column; align-items: center; }
+    .infoBox { min-width: min(320px, 92vw); }
+    #replayBar { font-size: 13px; padding-left: 12px; }
+  }
+
+  /* ---------- Mise à jour 2.0 : splash, profil, photo ---------- */
+  .versionPill {
+    display: inline-block; margin-bottom: 1vmin; padding: 5px 16px;
+    background: linear-gradient(180deg, #ff2e88, #b81d5e); color: #fff;
+    border: 2px solid #fff; border-radius: 999px; font-weight: 700;
+    font-size: clamp(13px, 2.6vmin, 19px); letter-spacing: .04em;
+    box-shadow: 0 4px 0 rgba(0,0,0,.5); transform: rotate(-2deg);
+    text-shadow: 2px 2px 0 rgba(0,0,0,.45);
+  }
+  .startBtn.enduranceBtn {
+    background: linear-gradient(180deg, #ff9a3d, #e85d04); color: #fff;
+    box-shadow: 0 7px 0 #8a3402, 0 14px 34px rgba(0,0,0,.55); animation: none;
+  }
+  .startBtn.enduranceBtn:active { box-shadow: 0 2px 0 #8a3402; }
+  .startBtn.profileBtn {
+    background: linear-gradient(180deg, #2b6fe8, #174a9e); color: #fff;
+    box-shadow: 0 7px 0 #0d2c63, 0 14px 34px rgba(0,0,0,.55); animation: none;
+  }
+  .startBtn.profileBtn:active { box-shadow: 0 2px 0 #0d2c63; }
+  #profileOverlay { z-index: 14; background: rgba(6,2,20,.72); padding: 1.6vmin; }
+  #profileScroll {
+    overflow-y: auto; flex: 1; min-height: 0; padding: 2px 4px 14px;
+    touch-action: pan-y; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #ffd76e rgba(255,255,255,.12);
+  }
+  #cupOverlay { z-index: 14; background: rgba(6,2,20,.72); padding: 1.6vmin; }
+  #cupOverlay .shopPanel { height: auto; max-height: min(94dvh, 760px); }
+  #cupScroll {
+    overflow-y: auto; flex: 1; min-height: 0; padding: 2px 4px 14px;
+    touch-action: pan-y; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: #ffd76e rgba(255,255,255,.12);
+  }
+  .cupGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .cupCard {
+    border: 3px solid rgba(255,255,255,.65); border-radius: 18px; overflow: hidden;
+    background: rgba(255,255,255,.07); text-align: center;
+    display: flex; flex-direction: column;
+  }
+  .cupHead { padding: 14px 8px 10px; color: #fff; }
+  .cupCard.cup0 .cupHead { background: linear-gradient(180deg, #e83a3a, #a81d2e); }
+  .cupCard.cup1 .cupHead { background: linear-gradient(180deg, #2b6fe8, #3a1c71); }
+  .cupCard.cup2 .cupHead { background: linear-gradient(180deg, #ff9ecb, #e85d9e); }
+  .cupIcon { font-size: 46px; line-height: 1.15; text-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+  .cupName { font-weight: 700; font-size: clamp(19px, 3.4vmin, 26px); line-height: 1.15;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.45); }
+  .cupRaces { font-weight: 700; font-size: 15px; color: #ffe9f4;
+    text-shadow: 1px 1px 0 rgba(0,0,0,.45); }
+  .cupMaps { padding: 10px 10px 4px; font-weight: 700; text-align: left;
+    font-size: clamp(14px, 2.6vmin, 18px); line-height: 1.65; flex: 1; }
+  .cupMaps .cupMapNum { color: #ffd76e; }
+  .cupStart {
+    margin: 10px; cursor: pointer; border: 3px solid #fff; border-radius: 12px;
+    font-family: var(--font); font-weight: 700; font-size: clamp(16px, 3vmin, 21px);
+    padding: 11px 8px; color: #06301a;
+    background: linear-gradient(180deg, #37e08b, #159a57);
+    box-shadow: 0 5px 0 #0b5c33; touch-action: manipulation;
+  }
+  .cupStart:active { transform: translateY(3px); box-shadow: 0 2px 0 #0b5c33; }
+  .cupStart:focus-visible { outline: 3px solid #ffd76e; outline-offset: 2px; }
+  @media (orientation: portrait) {
+    .cupGrid { grid-template-columns: 1fr; }
+    .cupIcon { font-size: 36px; }
+    .cupMaps { line-height: 1.5; }
+  }
+  .statRow {
+    display: flex; justify-content: space-between; gap: 14px;
+    padding: 7px 6px; border-bottom: 2px dashed rgba(255,255,255,.18);
+    font-size: clamp(15px, 3vmin, 20px); font-weight: 700; text-align: left;
+  }
+  .statRow .statVal { color: #ffd76e; white-space: nowrap; }
+  .trophyGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .trophyCard {
+    background: rgba(255,215,110,.13); border: 2px solid #ffd76e;
+    border-radius: 14px; padding: 12px 8px; text-align: center;
+  }
+  .trophyCard.locked {
+    background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.25);
+    filter: grayscale(1); opacity: .55;
+  }
+  .trophyIcon { font-size: 34px; line-height: 1.2; }
+  .trophyName { font-weight: 700; font-size: 17px; line-height: 1.15; }
+  .trophyDesc { color: #cfd8ff; font-size: 14px; line-height: 1.25; margin-top: 3px; }
+  @media (orientation: portrait) {
+    .trophyGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  }
+  #photoFlash {
+    position: absolute; inset: 0; z-index: 30; background: #fff;
+    opacity: 0; pointer-events: none; transition: opacity .5s ease;
+  }
+  #photoFlash.show { opacity: .9; transition: none; }
+  #splash {
+    position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
+    background: linear-gradient(180deg, #160b33 0%, #3a1c71 55%, #b83a5e 100%);
+    transition: opacity .35s ease, visibility 0s linear .35s;
+  }
+  #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splashBox { text-align: center; padding: 20px; }
+  .splashBar {
+    width: min(320px, 70vw); height: 14px; margin: 22px auto 10px;
+    border: 2px solid #fff; border-radius: 999px; overflow: hidden;
+    background: rgba(0,0,0,.4);
+  }
+  .splashFill {
+    height: 100%; width: 0; border-radius: 999px;
+    background: linear-gradient(90deg, #7df9ff, #ffd76e, #ff2e88);
+    animation: splashLoad .75s ease forwards;
+  }
+  @keyframes splashLoad { to { width: 100%; } }
+  .splashText { font-weight: 700; letter-spacing: .12em; color: #fff;
+    font-size: clamp(14px, 3vmin, 20px); text-shadow: 2px 2px 0 rgba(0,0,0,.6); }
+  @media (prefers-reduced-motion: reduce) {
+    .splashFill { animation: none; width: 100%; }
+    #splash, #photoFlash { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -465,6 +653,7 @@
       <div class="mapHead"><span id="mapLabel">CARTE</span><span id="posVal">—/3</span></div>
       <canvas id="minimap" width="320" height="240"></canvas>
       <div class="mapFoot"><span id="timeLabel">TEMPS</span><span id="timeVal">0:00.0</span></div>
+      <div class="mapWeather" id="weatherVal"></div>
     </div>
     <div id="rankPanel" aria-label="Classement en direct"></div>
     <div id="coinHud" aria-label="Pièces">🪙 0</div>
@@ -492,6 +681,18 @@
             <button class="setChip mapChip" data-map="1" aria-pressed="false">🏜️ Désert</button>
             <button class="setChip mapChip" data-map="2" aria-pressed="false">🌃 Ville de nuit</button>
             <button class="setChip mapChip" data-map="3" aria-pressed="false">🌊 Côte à l'aube</button>
+            <button class="setChip mapChip" data-map="4" aria-pressed="false">🌋 Volcan</button>
+            <button class="setChip mapChip" data-map="5" aria-pressed="false">🏔️ Alpes</button>
+            <button class="setChip mapChip" data-map="6" aria-pressed="false">🍄 Forêt Champignon</button>
+            <button class="setChip mapChip" data-map="7" aria-pressed="false">🌈 Ciel Arc-en-ciel</button>
+            <button class="setChip mapChip" data-map="8" aria-pressed="false">🍬 Pays Bonbon</button>
+            <button class="setChip mapChip" data-map="9" aria-pressed="false">🏖️ Plage Tropicale</button>
+            <button class="setChip mapChip" data-map="10" aria-pressed="false">🍂 Forêt d'Automne</button>
+            <button class="setChip mapChip" data-map="11" aria-pressed="false">🌸 Jardin Sakura</button>
+            <button class="setChip mapChip" data-map="12" aria-pressed="false">🚀 Base Spatiale</button>
+            <button class="setChip mapChip" data-map="13" aria-pressed="false">🏰 Château Royal</button>
+            <button class="setChip mapChip" data-map="14" aria-pressed="false">🧸 Royaume Plush</button>
+            <button class="setChip mapChip" data-map="15" aria-pressed="false">💎 Grotte Cristal</button>
           </div>
         </div>
         <div>
@@ -517,11 +718,18 @@
 
     <div class="overlay" id="menuOverlay">
       <div class="panel">
+        <div class="versionPill" id="versionPill">🚀 GRANDE MISE À JOUR 2.0</div>
         <h1 class="gameTitle logo">BOMBOGAZ<span class="io">.IO</span></h1>
         <p class="subtitle" id="subtitle">Circuit immense · 1 tour · 3 voitures</p>
         <div class="menuBtns">
           <button class="startBtn" id="btnStart">▶ JOUER</button>
+          <button class="startBtn cupBtn" id="btnCups">🏆 COUPES</button>
+          <button class="startBtn enduranceBtn" id="btnEndurance">🔁 ENDURANCE</button>
           <button class="startBtn shopBtn" id="btnShop">🛒 BOUTIQUE</button>
+          <button class="startBtn profileBtn" id="btnProfile">🏅 PROFIL</button>
+        </div>
+        <div id="menuInfo">
+          <div class="infoBox" id="levelBox"></div>
         </div>
       </div>
     </div>
@@ -539,12 +747,34 @@
       </div>
     </div>
 
+    <div class="overlay hidden" id="profileOverlay" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+      <div class="shopPanel">
+        <div class="shopHead">
+          <h2 class="shopTitle" id="profileTitle">🏅 PROFIL</h2>
+          <button class="shopClose" id="btnProfileClose" aria-label="Fermer le profil">✕</button>
+        </div>
+        <div id="profileScroll"></div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="cupOverlay" role="dialog" aria-modal="true" aria-labelledby="cupTitle">
+      <div class="shopPanel">
+        <div class="shopHead">
+          <h2 class="shopTitle" id="cupTitle">🏆 COUPES</h2>
+          <button class="shopClose" id="btnCupClose" aria-label="Fermer les coupes">✕</button>
+        </div>
+        <div id="cupScroll"></div>
+      </div>
+    </div>
+
     <div class="overlay hidden" id="overOverlay">
       <div class="panel">
         <p class="brandTag">BOMBOGAZ<span class="io">.IO</span></p>
         <h1 class="gameTitle" id="finalTitle" style="font-size:clamp(28px,7.8vmin,60px)">ARRIVÉE !</h1>
         <div class="finalStats" id="finalStats"></div>
         <div class="menuBtns">
+          <button class="startBtn replayBtn" id="btnReplay">🎬 REPLAY</button>
+          <button class="startBtn cupBtn" id="btnNext" style="display:none">▶ COURSE 2/5</button>
           <button class="startBtn sel" id="btnRestart">↻ REJOUER</button>
           <button class="startBtn menuAlt" id="btnToMenu">⌂ RETOUR AU MENU</button>
         </div>
@@ -558,13 +788,24 @@
         <div class="pauseBtns">
           <button class="startBtn sel" id="btnResume">▶ REPRENDRE</button>
           <button class="startBtn alt" id="btnPauseRestart">↻ RECOMMENCER</button>
+          <button class="startBtn replayBtn" id="btnPhoto">📸 PHOTO</button>
           <button class="startBtn menuAlt" id="btnPauseToMenu">⌂ RETOUR AU MENU</button>
         </div>
         <p class="padHint" id="pauseHint">🎮 Stick / croix pour choisir · <b>A</b> valider · <b>Start</b> reprendre</p>
       </div>
     </div>
 
+    <div id="replayBar"><span id="replayLabel">🎬 REPLAY</span><button id="btnSkipReplay">PASSER ▶▶</button></div>
+
     <div id="rotateHint">📱 Tourne ton téléphone en paysage</div>
+    <div id="photoFlash"></div>
+    <div id="splash">
+      <div class="splashBox">
+        <h1 class="gameTitle logo">BOMBOGAZ<span class="io">.IO</span></h1>
+        <div class="splashBar"><div class="splashFill"></div></div>
+        <div class="splashText" id="splashText">CHARGEMENT…</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -670,7 +911,7 @@ var lang = loadPref("bombogaz.lang") === "en" ? "en" : "fr";
 var mapChoice = (function () {
   var v = loadPref("bombogaz.map");
   var n = parseInt(v, 10);
-  return (v !== null && n >= 0 && n <= 3 && String(n) === v) ? n : "random";
+  return (v !== null && n >= 0 && n <= 15 && String(n) === v) ? n : "random";   /* 16 maps (STAGES) */
 })();
 var STRINGS = {
   fr: {
@@ -684,7 +925,7 @@ var STRINGS = {
     vibrationTitle: "Vibrations", vibration: "Vibrations",
     left: "GAUCHE", right: "DROITE",
     steerLeft: "Tourner à gauche", steerRight: "Tourner à droite",
-    subtitle: "Circuit immense · 1 tour · 3 voitures",
+    subtitle: "16 maps · 3 coupes · 3 voitures",
     play: "▶ JOUER",
     shop: "🛒 BOUTIQUE", shopTitle: "🛒 BOUTIQUE",
     skinsTitle: "🏎️ Skins de voiture", trailsTitle: "✨ Traînées",
@@ -713,7 +954,53 @@ var STRINGS = {
     languageLabel: "Langue", mapChoiceLabel: "Map",
     colorLabel: "Couleur", colorAria: "Couleur de la voiture",
     maps: { random: "🎲 Aléatoire", "0": "🌄 Campagne", "1": "🏜️ Désert",
-            "2": "🌃 Ville de nuit", "3": "🌊 Côte à l'aube" },
+            "2": "🌃 Ville de nuit", "3": "🌊 Côte à l'aube",
+            "4": "🌋 Volcan", "5": "🏔️ Alpes",
+            "6": "🍄 Forêt Champignon", "7": "🌈 Ciel Arc-en-ciel",
+            "8": "🍬 Pays Bonbon", "9": "🏖️ Plage Tropicale",
+            "10": "🍂 Forêt d'Automne", "11": "🌸 Jardin Sakura",
+            "12": "🚀 Base Spatiale", "13": "🏰 Château Royal",
+            "14": "🧸 Royaume Plush", "15": "💎 Grotte Cristal" },
+    cups: "🏆 COUPES", cupTitle: "🏆 COUPES", closeCups: "Fermer les coupes",
+    cupStart: "▶ COMMENCER",
+    cupRaces: function (n) { return n + " courses"; },
+    cupsList: [{ icon: "🍄", name: "Coupe Champignon" },
+               { icon: "⭐", name: "Coupe Étoile" },
+               { icon: "🧸", name: "Coupe Plush" }],
+    cupAgain: function (name) { return "🏆 REFAIRE · " + name; },
+    nextRace: function (n, map, total) { return "▶ COURSE " + n + "/" + total + " · " + map; },
+    replay: "🎬 REPLAY", replayLabel: "🎬 REPLAY · 5 DERNIÈRES SECONDES",
+    skipReplay: "PASSER ▶▶",
+    level: function (n, title) { return "⭐ NIV. " + n + " · " + title; },
+    xpProgress: function (a, b) { return a + " / " + b + " XP"; },
+    xpEarned: function (n) { return "⭐ +" + n + " XP"; },
+    levelUp: function (n, title) { return "🎉 NIVEAU " + n + " · " + title + " !"; },
+    titles: ["Recrue", "Pilote", "Pilote confirmé", "As du volant", "As du volant",
+             "Champion", "Champion", "Légende", "Légende", "The king"],
+    cupStandings: function (name, n, total) { return name + " · COURSE " + n + "/" + total; },
+    cupPodium: function (name) { return "🏆 PODIUM · " + name; },
+    cupBonus: function (n) { return "Bonus de coupe : +" + n + " 🪙"; },
+    points: function (n) { return n + " pts"; },
+    endurance: "🔁 ENDURANCE",
+    lapBanner: "🔁 TOUR 2/2 !",
+    enduranceBonus: function (n) { return "Bonus endurance : +" + n + " 🪙"; },
+    profile: "🏅 PROFIL", profileTitle: "🏅 PROFIL",
+    closeProfile: "Fermer le profil",
+    statsTitle: "📊 Statistiques", trophiesTitle: "🏆 Trophées",
+    trophiesCount: function (a, b) { return a + " / " + b + " débloqués"; },
+    trophyLocked: "Verrouillé",
+    newTrophy: function (name) { return "🏆 Nouveau trophée : " + name + " !"; },
+    statRaces: "🏁 Courses", statWins: "🥇 Victoires",
+    statCoins: "🪙 Pièces ramassées", statOvertakes: "💨 Dépassements",
+    statCupWins: "🏆 Coupes gagnées", statDistance: "🛣️ Distance",
+    statBest: "⏱️ Record (1 tour)", statBestEndurance: "🔁 Record endurance",
+    statBestMaps: "🗺️ Records par map", noTime: "—",
+    newRecord: "🎉 NOUVEAU RECORD !",
+    photo: "📸 PHOTO", photoSaved: "✔ PHOTO !",
+    loading: "CHARGEMENT…", updateTag: "🏆 3 COUPES + 10 MAPS !",
+    weather: { snow: "❄️ Neige", clear: "☀️ Ciel dégagé",
+               fog: "🌫️ Brouillard", rain: "🌧️ Pluie", embers: "🌋 Braises",
+               petals: "🌸 Pétales", sparkle: "✨ Étincelles" },
     banners: {
       fastCorner: "VIRAGE RAPIDE →", chicane: "CHICANE !",
       meadow: "PRAIRIE FLEURIE 🌼", sBends: "ENCHAÎNEMENT EN S 🌲",
@@ -735,7 +1022,7 @@ var STRINGS = {
     vibrationTitle: "Vibration", vibration: "Vibration",
     left: "LEFT", right: "RIGHT",
     steerLeft: "Steer left", steerRight: "Steer right",
-    subtitle: "Huge track · 1 lap · 3 cars",
+    subtitle: "16 maps · 3 cups · 3 cars",
     play: "▶ PLAY",
     shop: "🛒 SHOP", shopTitle: "🛒 SHOP",
     skinsTitle: "🏎️ Car Skins", trailsTitle: "✨ Trails",
@@ -764,7 +1051,53 @@ var STRINGS = {
     languageLabel: "Language", mapChoiceLabel: "Map",
     colorLabel: "Color", colorAria: "Car color",
     maps: { random: "🎲 Random", "0": "🌄 Countryside", "1": "🏜️ Desert",
-            "2": "🌃 Night City", "3": "🌊 Dawn Coast" },
+            "2": "🌃 Night City", "3": "🌊 Dawn Coast",
+            "4": "🌋 Volcano", "5": "🏔️ Alps",
+            "6": "🍄 Mushroom Forest", "7": "🌈 Rainbow Sky",
+            "8": "🍬 Candy Land", "9": "🏖️ Tropical Beach",
+            "10": "🍂 Autumn Forest", "11": "🌸 Sakura Garden",
+            "12": "🚀 Space Base", "13": "🏰 Royal Castle",
+            "14": "🧸 Plush Kingdom", "15": "💎 Crystal Cave" },
+    cups: "🏆 CUPS", cupTitle: "🏆 CUPS", closeCups: "Close cups",
+    cupStart: "▶ START CUP",
+    cupRaces: function (n) { return n + " races"; },
+    cupsList: [{ icon: "🍄", name: "Mushroom Cup" },
+               { icon: "⭐", name: "Star Cup" },
+               { icon: "🧸", name: "Plush Cup" }],
+    cupAgain: function (name) { return "🏆 RUN IT BACK · " + name; },
+    nextRace: function (n, map, total) { return "▶ RACE " + n + "/" + total + " · " + map; },
+    replay: "🎬 REPLAY", replayLabel: "🎬 REPLAY · LAST 5 SECONDS",
+    skipReplay: "SKIP ▶▶",
+    level: function (n, title) { return "⭐ LVL " + n + " · " + title; },
+    xpProgress: function (a, b) { return a + " / " + b + " XP"; },
+    xpEarned: function (n) { return "⭐ +" + n + " XP"; },
+    levelUp: function (n, title) { return "🎉 LEVEL " + n + " · " + title + "!"; },
+    titles: ["Rookie", "Driver", "Seasoned Driver", "Ace", "Ace",
+             "Champion", "Champion", "Legend", "Legend", "The king"],
+    cupStandings: function (name, n, total) { return name + " · RACE " + n + "/" + total; },
+    cupPodium: function (name) { return "🏆 PODIUM · " + name; },
+    cupBonus: function (n) { return "Cup bonus: +" + n + " 🪙"; },
+    points: function (n) { return n + " pts"; },
+    endurance: "🔁 ENDURANCE",
+    lapBanner: "🔁 LAP 2/2!",
+    enduranceBonus: function (n) { return "Endurance bonus: +" + n + " 🪙"; },
+    profile: "🏅 PROFILE", profileTitle: "🏅 PROFILE",
+    closeProfile: "Close profile",
+    statsTitle: "📊 Stats", trophiesTitle: "🏆 Trophies",
+    trophiesCount: function (a, b) { return a + " / " + b + " unlocked"; },
+    trophyLocked: "Locked",
+    newTrophy: function (name) { return "🏆 New trophy: " + name + "!"; },
+    statRaces: "🏁 Races", statWins: "🥇 Wins",
+    statCoins: "🪙 Coins collected", statOvertakes: "💨 Overtakes",
+    statCupWins: "🏆 Cups won", statDistance: "🛣️ Distance",
+    statBest: "⏱️ Best (1 lap)", statBestEndurance: "🔁 Endurance best",
+    statBestMaps: "🗺️ Best by map", noTime: "—",
+    newRecord: "🎉 NEW RECORD!",
+    photo: "📸 PHOTO", photoSaved: "✔ PHOTO!",
+    loading: "LOADING…", updateTag: "🏆 3 CUPS + 10 MAPS!",
+    weather: { snow: "❄️ Snow", clear: "☀️ Clear skies",
+               fog: "🌫️ Fog", rain: "🌧️ Rain", embers: "🌋 Embers",
+               petals: "🌸 Petals", sparkle: "✨ Sparkles" },
     banners: {
       fastCorner: "FAST CORNER →", chicane: "CHICANE!",
       meadow: "FLOWER MEADOW 🌼", sBends: "FOREST S-BENDS 🌲",
@@ -849,8 +1182,22 @@ function applyLanguage() {
   el("rightLabel").textContent = T.right;
   el("btnLeft").setAttribute("aria-label", T.steerLeft);
   el("btnRight").setAttribute("aria-label", T.steerRight);
-  el("subtitle").textContent = T.subtitle;
   el("btnStart").textContent = T.play;
+  el("btnEndurance").textContent = T.endurance;
+  el("btnProfile").textContent = T.profile;
+  el("versionPill").textContent = T.updateTag;
+  el("profileTitle").textContent = T.profileTitle;
+  el("btnProfileClose").setAttribute("aria-label", T.closeProfile);
+  el("btnPhoto").textContent = T.photo;
+  el("splashText").textContent = T.loading;
+  el("btnCups").textContent = T.cups;
+  el("cupTitle").textContent = T.cupTitle;
+  el("btnCupClose").setAttribute("aria-label", T.closeCups);
+  if (cupsOpen) buildCups();
+  el("btnReplay").textContent = T.replay;
+  el("replayLabel").textContent = T.replayLabel;
+  el("btnSkipReplay").textContent = T.skipReplay;
+  renderMenuInfo();   /* niveau, météo de la map affichée */
   el("btnShop").textContent = T.shop;
   el("shopTitle").textContent = T.shopTitle;
   el("btnShopClose").setAttribute("aria-label", T.closeShop);
@@ -858,6 +1205,7 @@ function applyLanguage() {
   el("shopHint").innerHTML = T.shopHint;
   updateCoinHud();
   buildShop();   /* cartes retraduites dans la nouvelle langue */
+  if (profileOpen) buildProfile();
   el("pauseTitle").textContent = T.pause.toUpperCase();
   el("btnResume").textContent = T.resume;
   el("btnPauseRestart").textContent = T.restart;
@@ -889,6 +1237,7 @@ function chooseMap(next) {
      suite ; en course, le nouveau choix vaut pour la prochaine. */
   if (state === "menu" || state === "over")
     stage = mapChoice === "random" ? randomStage() : mapChoice + 1;
+  renderMenuInfo();
   haptic(10, 0, 0.18, 35);
 }
 
@@ -948,9 +1297,13 @@ function carSprite(palette, type, steer, pattern) {
       g.translate(x + 4.5, y + 6.5);
       if (front) g.rotate(steer * 0.22);
       px(g, -4.5, -6.5, 9, 13, "#14141c");
-      px(g, -2.5, -4.5, 5, 9, "#2c2c38");
-      px(g, -1.5, -1.5, 3, 3,
-         (type === "bizarre" || pattern === "gold" || pattern === "royal") ? "#ffd76e" : "#9aa3b2");
+      px(g, -4.5, -6.5, 2, 13, "#2c2c38");       /* flanc éclairé */
+      px(g, -2.5, -4.5, 5, 9, "#3a3a4a");
+      var rim = (type === "bizarre" || pattern === "gold" || pattern === "royal")
+        ? "#ffd76e" : "#c9d2e0";
+      px(g, -0.8, -4.2, 1.6, 8.4, rim);          /* rayons de jante */
+      px(g, -2.2, -0.8, 4.4, 1.6, rim);
+      px(g, -1.5, -1.5, 3, 3, rim);
       g.restore();
     }
     wheel(1 + fx, 7, true); wheel(62 + fx, 7, true);
@@ -969,12 +1322,21 @@ function carSprite(palette, type, steer, pattern) {
       px(g, ins + off, y, 4, hh, dark);                    /* flanc gauche ombré */
       px(g, 72 - ins - 4 + off, y, 4, hh, light);          /* flanc droit éclairé */
     }
+    /* bas de caisse sombre et liseré clair : la silhouette se détache
+       de l'asphalte, quelle que soit la couleur ou le skin */
+    px(g, 8 + cx, 28, 3, 24, "rgba(0,0,0,0.35)");
+    px(g, 61 + cx, 28, 3, 24, "rgba(255,255,255,0.28)");
+    px(g, 10, 53, 52, 2, "rgba(0,0,0,0.30)");
     /* capot vu du dessus : panneau central, nervures, phares au ras du nez */
     px(g, 20 + fx, 7, 32, 13, light);
     px(g, 22 + fx, 8, 28, 11, body);
     px(g, 12 + fx, 3, 11, 4, "#fff3b0"); px(g, 49 + fx, 3, 11, 4, "#fff3b0");
     px(g, 14 + fx, 3, 6, 2, "#ffffff"); px(g, 51 + fx, 3, 6, 2, "#ffffff");
     px(g, 29 + fx, 2, 14, 3, "#1c1c26");                  /* grille */
+    px(g, 35 + fx, 6, 2, 13, light);                      /* nervure centrale */
+    px(g, 24 + fx, 10, 6, 2, dark); px(g, 42 + fx, 10, 6, 2, dark);  /* ouïes */
+    px(g, 24 + fx, 14, 6, 2, dark); px(g, 42 + fx, 14, 6, 2, dark);
+    px(g, 11 + fx, 7, 4, 3, "#ff9f1a"); px(g, 57 + fx, 7, 4, 3, "#ff9f1a");
     /* pare-brise : bande inclinée entre capot et toit, reflet en diagonale */
     var fancyGlass = type === "bizarre" || pattern === "royal" || pattern === "galaxy";
     var glass = fancyGlass ? "#6d2ea6" : "#2b5a8a";
@@ -987,9 +1349,17 @@ function carSprite(palette, type, steer, pattern) {
     px(g, 15 + cx, 27, 42, 13, body);
     px(g, 15 + cx, 27, 4, 13, dark); px(g, 53 + cx, 27, 4, 13, light);
     px(g, 19 + cx, 28, 34, 2, light);
+    for (var sh = 0; sh < 6; sh++)
+      px(g, 22 + cx + sh * 4, 36 - sh, 7, 2, "rgba(255,255,255,0.20)");  /* reflet */
+    px(g, 17 + cx, 27, 2, 13, dark); px(g, 53 + cx, 27, 2, 13, dark);    /* rails */
     /* portières : traits verticaux et poignées, dans le plan du toit */
     px(g, 12 + cx, 27, 2, 14, dark); px(g, 58 + cx, 27, 2, 14, dark);
     px(g, 13 + cx, 33, 3, 2, "#1c1c26"); px(g, 56 + cx, 33, 3, 2, "#1c1c26");
+    if (type === "sedan" && !pattern) {
+      px(g, 13 + cx, 27, 2, 13, light); px(g, 57 + cx, 27, 2, 13, light);
+      px(g, 34 + fx, 6, 4, 13, light); px(g, 34 + cx, 28, 4, 11, light);
+      px(g, 34, 46, 4, 8, light);
+    }
     if (type === "sport") {
       px(g, 29 + fx, 5, 5, 15, "#f5f5f5"); px(g, 38 + fx, 5, 5, 15, "#f5f5f5");
       px(g, 29 + cx, 27, 5, 13, "#f5f5f5"); px(g, 38 + cx, 27, 5, 13, "#f5f5f5");
@@ -1013,11 +1383,18 @@ function carSprite(palette, type, steer, pattern) {
     }
     if (type === "taxi") {
       px(g, 26 + cx, 30, 20, 7, "#1c1c26"); px(g, 29 + cx, 32, 14, 3, "#ffd76e");
+      px(g, 34 + cx, 31, 4, 5, "#fff3b0");
       for (var k = 0; k < 6; k++) px(g, 8 + k * 10, 49, 5, 4, k % 2 ? "#1c1c26" : "#f5f5f5");
+      for (var k2 = 0; k2 < 4; k2++) {
+        px(g, 10 + cx, 28 + k2 * 4, 4, 3, k2 % 2 ? "#f5f5f5" : "#1c1c26");
+        px(g, 58 + cx, 28 + k2 * 4, 4, 3, k2 % 2 ? "#1c1c26" : "#f5f5f5");
+      }
     }
     if (type === "pickup") {
       px(g, 15 + cx, 41, 42, 13, "#22222e"); px(g, 18 + cx, 43, 36, 9, "#33333f");
       px(g, 18 + cx, 43, 36, 2, "#45455a");
+      for (var pb = 0; pb < 5; pb++) px(g, 21 + pb * 7, 45, 3, 6, "#22222e");
+      px(g, 15 + cx, 41, 42, 2, light);
     }
     /* Motifs des skins de la boutique : dessinés sur capot, toit,
        flancs et coffre, avant la lunette arrière qui repasse dessus.
@@ -1152,27 +1529,94 @@ function carSprite(palette, type, steer, pattern) {
         dot(30 + cx, 37, 1.8, "#ff2e88"); dot(36 + cx, 37, 1.8, "#17b8c4");
         dot(42 + cx, 37, 1.8, "#ff2e88");
         goldStar(g, 36 + fx, 13, 5);
+      } else if (pattern === "sakura") {
+        /* branches brunes + fleurs de cerisier rose et blanches */
+        P(20 + fx, 18, 30, 3, "#6b4a2b"); P(18 + cx, 38, 34, 3, "#6b4a2b");
+        P(24, 52, 26, 3, "#6b4a2b");
+        var petals = [[24,10],[36,14],[48,9],[28,18],[44,17],[22,31],[36,35],
+                      [50,30],[28,38],[46,38],[24,48],[40,51],[54,47]];
+        for (i2 = 0; i2 < petals.length; i2++) {
+          var po = petals[i2][1] < 21 ? fx : petals[i2][1] < 41 ? cx : 0;
+          dot(petals[i2][0] + po, petals[i2][1], 4.2, i2 % 2 ? "#ff7ab0" : "#ffffff");
+          dot(petals[i2][0] + po, petals[i2][1], 1.8, "#ffd76e");
+        }
+        spark(36 + cx, 33, "#ffffff");
+      } else if (pattern === "tiger") {
+        /* rayures noires de tigre sur fond orange, museau blanc */
+        for (i2 = 0; i2 < 6; i2++) {
+          P(16 + i2 * 7 + fx, 5 + (i2 % 2) * 4, 4, 13, "#14141c");
+          P(15 + i2 * 7 + cx, 27 + (i2 % 2) * 3, 4, 12, "#14141c");
+          P(14 + i2 * 8, 45 + (i2 % 2) * 3, 4, 9, "#14141c");
+        }
+        P(27 + fx, 15, 18, 5, "#ffffff");
+        dot(29 + cx, 33, 2.6, "#14141c"); dot(43 + cx, 33, 2.6, "#14141c");
+        P(32 + cx, 37, 8, 3, "#14141c");
+      } else if (pattern === "shark") {
+        /* ventre blanc, dents sur les flancs, aileron sur le toit */
+        P(31 + fx, 5, 10, 15, "#e8f2fa"); P(30 + cx, 27, 12, 13, "#e8f2fa");
+        P(29, 45, 14, 9, "#e8f2fa");
+        for (i2 = 0; i2 < 5; i2++) {
+          P(13 + cx, 28 + i2 * 3, 4, 2, "#ffffff");
+          P(55 + cx, 28 + i2 * 3, 4, 2, "#ffffff");
+          P(15 + fx, 7 + i2 * 3, 4, 2, "#ffffff");
+          P(53 + fx, 7 + i2 * 3, 4, 2, "#ffffff");
+        }
+        g.fillStyle = "#38506e"; g.beginPath();
+        g.moveTo(36 + cx, 26); g.lineTo(44 + cx, 36); g.lineTo(28 + cx, 36);
+        g.closePath(); g.fill();
+        dot(24 + fx, 11, 2.6, "#14141c"); dot(48 + fx, 11, 2.6, "#14141c");
+        dot(24 + fx, 11, 1.1, "#ffffff"); dot(48 + fx, 11, 1.1, "#ffffff");
+      } else if (pattern === "racing") {
+        /* damier de course + bande rouge + rond numéro */
+        for (i2 = 0; i2 < 6; i2++) for (j2 = 0; j2 < 3; j2++) {
+          P(18 + i2 * 6 + fx, 5 + j2 * 5, 6, 5, (i2 + j2) % 2 ? "#14141c" : "#ffffff");
+          P(16 + i2 * 7 + cx, 27 + j2 * 4.4, 7, 4.4, (i2 + j2) % 2 ? "#ffffff" : "#14141c");
+          P(14 + i2 * 8, 45 + j2 * 3.4, 8, 3.4, (i2 + j2) % 2 ? "#14141c" : "#ffffff");
+        }
+        P(33 + fx, 5, 6, 15, "#d7263d"); P(33 + cx, 27, 6, 13, "#d7263d");
+        P(33, 45, 6, 9, "#d7263d");
+        dot(36 + cx, 33, 6, "#ffffff"); dot(36 + cx, 33, 4.4, "#d7263d");
+        dot(36 + cx, 33, 2, "#ffffff");
       }
+    }
+    if (pattern) {
+      /* vernis : reflets diagonaux sur capot, toit et coffre, filets
+         latéraux et éclats — chaque skin gagne en classe et reste
+         lisible à pleine vitesse */
+      for (var gl2 = 0; gl2 < 5; gl2++) {
+        px(g, 24 + fx + gl2 * 4, 16 - gl2, 6, 2, "rgba(255,255,255,0.22)");
+        px(g, 22 + cx + gl2 * 5, 37 - gl2, 7, 2, "rgba(255,255,255,0.20)");
+        px(g, 24 + gl2 * 5, 51 - Math.floor(gl2 / 2), 6, 2, "rgba(255,255,255,0.16)");
+      }
+      px(g, 11 + cx, 27, 2, 14, "rgba(255,255,255,0.35)");
+      px(g, 59 + cx, 27, 2, 14, "rgba(255,255,255,0.35)");
+      px(g, 20 + fx, 5, 32, 1.6, "rgba(255,255,255,0.4)");
+      px(g, 16, 54, 40, 1.6, "rgba(255,255,255,0.3)");
     }
     /* lunette arrière : bande inclinée entre toit et coffre */
     if (type !== "pickup") {
       px(g, 16, 40, 40, 3, glassDark); px(g, 14, 43, 44, 3, glass);
       for (var s2 = 0; s2 < 4; s2++) px(g, 42 - s2 * 3, 44 - Math.floor(s2 / 2), 5, 2, glassShine);
     }
-    /* rétroviseurs, au niveau du pare-brise */
+    /* rétroviseurs, au niveau du pare-brise, miroir clair */
     px(g, 5 + cx, 22, 7, 4, dark); px(g, 60 + cx, 22, 7, 4, dark);
+    px(g, 6 + cx, 23, 4, 2, "#a8dcff"); px(g, 62 + cx, 23, 4, 2, "#a8dcff");
     /* aileron sport (et Bizarre ★, lame dorée) : plate sur le coffre */
     if (type === "sport" || type === "bizarre") {
       px(g, 17, 49, 5, 4, "#1c1c26"); px(g, 50, 49, 5, 4, "#1c1c26");
       px(g, 6, 52, 60, 5, dark); px(g, 6, 52, 60, 2, light);
+      px(g, 6, 50, 4, 7, dark); px(g, 62, 50, 4, 7, dark);      /* dérives */
+      px(g, 6, 50, 4, 2, light); px(g, 62, 50, 4, 2, light);
     }
     /* feux arrière au ras du bord, plaque, échappements sous le pare-chocs */
     var tail = type === "bizarre" ? "#ff2e88" : "#ff2233";
     px(g, 11, 55, 15, 3, tail); px(g, 46, 55, 15, 3, tail);
     px(g, 13, 55, 5, 1, "#ffb3ba"); px(g, 48, 55, 5, 1, "#ffb3ba");
+    px(g, 26, 56, 20, 1.6, tail);                        /* bandeau de feux */
     px(g, 31, 55, 10, 3, "#f5f5f5");
     var exhaust = type === "bizarre" ? "#f2c14e" : "#8a93a5";
     px(g, 17, 58, 6, 2, exhaust); px(g, 49, 58, 6, 2, exhaust);
+    px(g, 19, 58.6, 2.4, 1.2, "#14141c"); px(g, 51, 58.6, 2.4, 1.2, "#14141c");
   });
 }
 
@@ -1222,20 +1666,28 @@ var SKINS = [
     pal: ["#14141f", "#08080f", "#2c2c44"], type: "sedan", family: 9 },
   { id: "galaxy",  name: { fr: "Galaxie", en: "Galaxy" },       price: 85,
     pal: ["#1d2a6e", "#0f1745", "#4658c4"], type: "sedan", family: 1 },
+  { id: "sakura",  name: { fr: "Sakura", en: "Sakura" },        price: 95,
+    pal: ["#ffd7e8", "#ff9ec4", "#ffffff"], type: "sedan", family: 8 },
   { id: "pirate",  name: { fr: "Pirate", en: "Pirate" },        price: 120,
     pal: ["#23232e", "#101016", "#45455a"], type: "sport", family: 9 },
   { id: "robot",   name: { fr: "Robot", en: "Robot" },          price: 160,
     pal: ["#9aa3b2", "#5c6675", "#d5dbe5"], type: "sedan", family: 7 },
   { id: "rainbow", name: { fr: "Arc-en-ciel", en: "Rainbow" },  price: 210,
     pal: ["#f2f2f2", "#b9bec9", "#ffffff"], type: "sport", family: "rainbow" },
+  { id: "tiger",   name: { fr: "Tigre", en: "Tiger" },          price: 240,
+    pal: ["#ff8c1a", "#c25e00", "#ffb27a"], type: "sport", family: 5 },
   { id: "ice",     name: { fr: "Glace", en: "Ice" },            price: 270,
     pal: ["#a8dcff", "#5aa8d8", "#e8f7ff"], type: "sedan", family: 6 },
   { id: "lava",    name: { fr: "Lave", en: "Lava" },            price: 350,
     pal: ["#1c1410", "#0d0806", "#3d2a1e"], type: "sedan", family: 5 },
+  { id: "shark",   name: { fr: "Requin", en: "Shark" },         price: 420,
+    pal: ["#5a7a9e", "#38506e", "#a8c4dc"], type: "sport", family: 1 },
   { id: "gold",    name: { fr: "Or massif", en: "Solid Gold" }, price: 450,
     pal: ["#f2c14e", "#b57f14", "#ffe08a"], type: "sport", family: 2 },
   { id: "diamond", name: { fr: "Diamant", en: "Diamond" },      price: 600,
     pal: ["#d9fbff", "#8ac8e8", "#ffffff"], type: "sedan", family: 7 },
+  { id: "racing",  name: { fr: "Damier", en: "Checkered" },     price: 700,
+    pal: ["#f2f2f2", "#b9bec9", "#ffffff"], type: "sport", family: 9 },
   { id: "dragon",  name: { fr: "Dragon", en: "Dragon" },        price: 800,
     pal: ["#0f7a4c", "#08402a", "#22b573"], type: "sport", family: 3 },
   { id: "royal",   name: { fr: "Royale", en: "Royal" },         price: 1000,
@@ -1245,29 +1697,37 @@ function skinById(id) {
   for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
   return null;
 }
-/* Traînées : particules pixel derrière la voiture, purement
-   visuelles. shape = forme dessinée, vy = dérive verticale à
-   l'écran (positive = vers le bas, derrière la voiture). */
+/* Traînées : ruban continu de la largeur de la carrosserie,
+   derrière la voiture, qui suit sa trajectoire (voir spawnTrail /
+   drawTrailRibbon). Purement visuelles. shape = motif tamponné
+   dans le ruban, life = durée de vie d'un point du ruban. */
 var TRAILS = [
   { id: "fire",      name: { fr: "Feu", en: "Fire" },               price: 20,
-    colors: ["#ff2233", "#ff7b39", "#ffd76e"], shape: "square", vy: -46, grav: -30, size: 4.2, life: 0.55 },
+    colors: ["#ff2233", "#ff7b39", "#ffd76e"], shape: "square", size: 7, life: 1.25 },
   { id: "ice",       name: { fr: "Neige", en: "Snow" },             price: 35,
-    colors: ["#ffffff", "#a8dcff", "#7df9ff"], shape: "circle", vy: 26, grav: 14, size: 3.4, life: 0.8 },
+    colors: ["#ffffff", "#a8dcff", "#7df9ff"], shape: "circle", size: 5.6, life: 1.7 },
   { id: "bubbles",   name: { fr: "Bulles", en: "Bubbles" },         price: 55,
-    colors: ["#a8dcff", "#7df9ff", "#ffffff"], shape: "bubble", vy: -38, grav: -18, size: 4.6, life: 0.85 },
+    colors: ["#a8dcff", "#7df9ff", "#ffffff"], shape: "bubble", size: 7.6, life: 1.8 },
   { id: "leaves",    name: { fr: "Feuilles", en: "Leaves" },        price: 80,
-    colors: ["#37b34d", "#6fe3ae", "#ffd76e"], shape: "leaf", vy: 30, grav: 22, size: 4, life: 0.9 },
+    colors: ["#37b34d", "#6fe3ae", "#ffd76e"], shape: "leaf", size: 6.8, life: 1.9 },
   { id: "stars",     name: { fr: "Étoiles", en: "Stars" },          price: 110,
-    colors: ["#ffd76e", "#fff3b0", "#ffffff"], shape: "star", vy: 18, grav: 8, size: 4.4, life: 0.8 },
+    colors: ["#ffd76e", "#fff3b0", "#ffffff"], shape: "star", size: 7.4, life: 1.7 },
+  { id: "hearts",    name: { fr: "Cœurs", en: "Hearts" },           price: 130,
+    colors: ["#ff2e63", "#ff7ab0", "#ffffff"], shape: "heart", size: 7.6, life: 1.6 },
   { id: "rainbow",   name: { fr: "Arc-en-ciel", en: "Rainbow" },    price: 150,
     colors: ["#ff2233", "#ff7b39", "#ffd76e", "#37b34d", "#2b6fe8", "#8b46e8"],
-    shape: "square", vy: 42, grav: 10, size: 4.4, life: 0.7 },
+    shape: "square", size: 7.2, life: 1.5 },
   { id: "lightning", name: { fr: "Éclairs", en: "Lightning" },      price: 200,
-    colors: ["#ffe94d", "#fff9b0", "#7df9ff"], shape: "bolt", vy: 20, grav: 0, size: 5, life: 0.45 },
+    colors: ["#ffe94d", "#fff9b0", "#7df9ff"], shape: "bolt", size: 8.4, life: 1.05 },
+  { id: "confetti",  name: { fr: "Confettis", en: "Confetti" },     price: 230,
+    colors: ["#ff2e88", "#ffd76e", "#37e08b", "#2b6fe8", "#ff7b39"],
+    shape: "confetti", size: 7, life: 1.4 },
   { id: "neon",      name: { fr: "Néon bizarre", en: "Bizarre Neon" }, price: 280,
-    colors: ["#ff2e88", "#8b46e8", "#7df9ff"], shape: "circle", vy: 24, grav: -6, size: 4.2, life: 0.75 },
+    colors: ["#ff2e88", "#8b46e8", "#7df9ff"], shape: "circle", size: 7, life: 1.6 },
+  { id: "music",     name: { fr: "Musique", en: "Music" },          price: 340,
+    colors: ["#8b46e8", "#ff2e88", "#7df9ff"], shape: "note", size: 8, life: 1.6 },
   { id: "goldsmoke", name: { fr: "Fumée dorée", en: "Golden Smoke" }, price: 400,
-    colors: ["#ffd76e", "#f2c14e", "#fff3b0"], shape: "circle", vy: -24, grav: -12, size: 5.4, life: 1 }
+    colors: ["#ffd76e", "#f2c14e", "#fff3b0"], shape: "circle", size: 8.8, life: 2 }
 ];
 function trailById(id) {
   for (var i = 0; i < TRAILS.length; i++) if (TRAILS[i].id === id) return TRAILS[i];
@@ -1294,6 +1754,7 @@ var equippedTrail = (function () {
 var raceCoins = 0;        /* pièces ramassées dans la course en cours */
 var lastCoinSeg = -1;     /* dernier segment traversé (ramassage) */
 var trailT = 0;           /* cadence d'émission de la traînée équipée */
+var trailRibbon = [];     /* points du ruban de traînée, du plus vieux au plus récent */
 function skinOwned(id) { return devMode || ownedSkins.indexOf(id) >= 0; }
 function trailOwned(id) { return devMode || ownedTrails.indexOf(id) >= 0; }
 function coinDisplay() { return devMode ? "∞" : String(totalCoins); }
@@ -1318,6 +1779,504 @@ function updateCoinHud(pop) {
   var bal = document.getElementById("shopBalance");
   if (bal) bal.textContent = "🪙 " + coinDisplay();
 }
+
+/* ============================================================
+   PROGRESSION : niveau du joueur,
+   coupes (3 coupes, 16 maps) et replay de fin.
+   Tout est persisté en localStorage (protégé, voir loadPref) :
+   le fichier reste autonome pour GitHub Pages. Aucun de ces
+   systèmes ne touche à la vitesse, aux bots ni à l'équilibrage.
+   ============================================================ */
+var totalXP = Math.max(0, parseInt(loadPref("bombogaz.xp"), 10) || 0);
+var xpEarnedThisRace = 0, levelAtRaceStart = 1, lastRewards = null;
+function xpForLevel(l) { var n = l - 1; return 60 * n + 20 * n * n; }
+function levelInfo() {
+  var level = 1;
+  while (level < 99 && totalXP >= xpForLevel(level + 1)) level++;
+  var base = xpForLevel(level), next = xpForLevel(level + 1);
+  return { level: level, title: T.titles[Math.min(level, 10) - 1],
+           into: totalXP - base, span: next - base,
+           frac: clamp((totalXP - base) / (next - base), 0, 1) };
+}
+function addXP(n) {
+  if (n <= 0) return;
+  totalXP += n; xpEarnedThisRace += n;
+  savePref("bombogaz.xp", String(totalXP));
+}
+function awardCoins(n) {
+  if (n <= 0) return;
+  if (!devMode) totalCoins += n;
+  saveEconomy(); updateCoinHud(true);
+}
+/* ----- météo de la map affichée (purement visuelle) ----- */
+function stageWeather() {
+  var pal = STAGES[(stage - 1) % STAGES.length];
+  return pal.weather || "clear";
+}
+function weatherLabel() { return T.weather[stageWeather()] || ""; }
+/* ----- menu : niveau + barre XP, météo ----- */
+function renderMenuInfo() {
+  var sub = document.getElementById("subtitle");
+  if (sub) sub.textContent = T.subtitle + " · " + weatherLabel();
+  var wv = document.getElementById("weatherVal");
+  if (wv) {
+    wv.textContent = weatherLabel();
+    if (typeof hudCache !== "undefined") hudCache.weatherVal = weatherLabel();
+  }
+  var li = levelInfo();
+  var lb = document.getElementById("levelBox");
+  if (lb) lb.innerHTML =
+    "<div class='infoTitle'>" + T.level(li.level, li.title) + "</div>" +
+    "<div class='xpBar'><div class='xpFill' style='width:" +
+      Math.round(li.frac * 100) + "%'></div></div>" +
+    "<div class='xpText'>" + T.xpProgress(li.into, li.span) + "</div>";
+}
+/* ----- coupes façon Mario Kart : 3 coupes, chacune une série de
+   courses sur ses propres maps (les 16 maps y sont réparties),
+   points 10 / 6 / 3 à chaque course, classement, podium et pièces
+   bonus à la fin. Les adversaires gardent leurs couleurs toute la
+   coupe (raceNumber gelé) pour que le classement reste lisible.
+   La Coupe Plush fonctionne exactement comme les autres. ----- */
+var CUPS = [
+  { maps: [6, 0, 10, 3, 8] },        /* 🍄 Champignon : 5 courses */
+  { maps: [7, 2, 12, 4, 15] },       /* ⭐ Étoile : 5 courses */
+  { maps: [14, 11, 9, 1, 13, 5] }    /* 🧸 Plush : 6 courses */
+];
+var cup = null;   /* {cupIdx, idx, points[3], entries[3], done, bonus, rank} */
+function cupName(i) { return T.cupsList[i].icon + " " + T.cupsList[i].name; }
+function cupMaps() { return CUPS[cup.cupIdx].maps; }
+function cupEntryName(e) {
+  return e.me ? T.you : "🤖 " + CAR_COLORS[e.sprite].name[lang];
+}
+function cupEntryColor(e) {
+  return e.me ? playerAccent() : CAR_COLORS[e.sprite].pal[0];
+}
+function startCup(cupIdx) {
+  if (state !== "menu" && state !== "over") return;
+  if (shopOpen || profileOpen) return;
+  if (cupIdx < 0 || cupIdx >= CUPS.length) return;
+  closeCups();
+  raceLaps = 1;
+  cup = { cupIdx: cupIdx, idx: 0, points: [0, 0, 0], entries: null,
+          done: false, bonus: 0, rank: 0 };
+  beginRace(CUPS[cupIdx].maps[0] + 1, 3000);
+}
+function nextCupRace() {
+  if (!cup || cup.done || cup.idx >= cupMaps().length - 1) return;
+  cup.idx++;
+  beginRace(cupMaps()[cup.idx] + 1, 3000);
+}
+/* ----- écran des coupes : 3 cartes, maps listées, un bouton ----- */
+var cupsOpen = false;
+function buildCups() {
+  var scroll = document.getElementById("cupScroll");
+  if (!scroll) return;
+  var html = "<div class='cupGrid'>";
+  CUPS.forEach(function (c, i) {
+    html += "<div class='cupCard cup" + i + "'>" +
+      "<div class='cupHead'><div class='cupIcon'>" + T.cupsList[i].icon + "</div>" +
+      "<div class='cupName'>" + escHtml(T.cupsList[i].name) + "</div>" +
+      "<div class='cupRaces'>" + T.cupRaces(c.maps.length) + "</div></div>" +
+      "<div class='cupMaps'>" +
+      c.maps.map(function (m, k) {
+        return "<span class='cupMapNum'>" + (k + 1) + ".</span> " +
+               escHtml(T.maps[String(m)]);
+      }).join("<br>") +
+      "</div>" +
+      "<button class='cupStart' data-cup='" + i + "'>" + T.cupStart + "</button>" +
+      "</div>";
+  });
+  html += "</div>";
+  scroll.innerHTML = html;
+  var btns = scroll.querySelectorAll(".cupStart");
+  for (var i = 0; i < btns.length; i++)
+    btns[i].addEventListener("click", function () {
+      initAudio();
+      startCup(parseInt(this.getAttribute("data-cup"), 10));
+    });
+}
+function openCups() {
+  if (state !== "menu" || cupsOpen || shopOpen || profileOpen) return;
+  cupsOpen = true;
+  closeSettings();
+  buildCups();
+  document.getElementById("cupOverlay").classList.remove("hidden");
+  var first = document.querySelector(".cupStart");
+  if (first) first.focus();
+  haptic(12, 0, 0.2, 40);
+}
+function closeCups() {
+  if (!cupsOpen) return;
+  cupsOpen = false;
+  document.getElementById("cupOverlay").classList.add("hidden");
+  haptic(10, 0, 0.18, 35);
+}
+function moveCupFocus(dir) {
+  var btns = Array.prototype.slice.call(
+    document.querySelectorAll(".cupStart"));
+  btns.push(document.getElementById("btnCupClose"));
+  var i = btns.indexOf(document.activeElement);
+  i = i < 0 ? 0 : ((i + dir) % btns.length + btns.length) % btns.length;
+  btns[i].focus();
+  tone(660, 0.05, "square", 0.05); haptic(7, 0, 0.12, 25);
+}
+/* ----- replay : on enregistre les 5 dernières secondes de
+   course (positions du joueur et des bots, pièces prises),
+   puis on les rejoue telles quelles depuis les résultats. ----- */
+var replaySnaps = [], replayTimer = 0, takenCoins = [], coinSegs = [];
+var replayData = null, replayFinal = null, replayT = 0;
+function makeSnap() {
+  return { t: raceTime, dist: distance, x: playerX, speed: speed,
+           steer: steerVis, sky: skyOffset, hill: hillOffset,
+           coins: takenCoins.slice(),
+           cars: cars.map(function (c) {
+             return { progress: c.progress, offset: c.offset,
+                      speed: c.speed, finished: c.finished };
+           }) };
+}
+function recordReplay(dt) {
+  replayTimer -= dt;
+  if (replayTimer > 0) return;
+  replayTimer = 0.033;
+  replaySnaps.push(makeSnap());
+  while (replaySnaps.length > 1 &&
+         replaySnaps[replaySnaps.length - 1].t - replaySnaps[0].t > 5.05)
+    replaySnaps.shift();
+}
+function applySnap(snap) {
+  raceTime = snap.t; distance = snap.dist; playerX = snap.x;
+  speed = snap.speed; steerVis = snap.steer;
+  skyOffset = snap.sky; hillOffset = snap.hill;
+  position = ((snap.dist % trackLength) + trackLength) % trackLength;
+  for (var i = 0; i < coinSegs.length; i++) {
+    var seg = segments[coinSegs[i]];
+    if (seg && seg.coin) seg.coin.taken = snap.coins.indexOf(coinSegs[i]) >= 0;
+  }
+  for (var c = 0; c < cars.length && c < snap.cars.length; c++) {
+    var car = cars[c], sc = snap.cars[c];
+    var oldSeg = findSegment(car.z);
+    var at = oldSeg.cars.indexOf(car);
+    if (at >= 0) oldSeg.cars.splice(at, 1);
+    car.progress = sc.progress; car.offset = sc.offset;
+    car.speed = sc.speed; car.finished = sc.finished;
+    car.z = increase(PLAYER_Z + car.progress, 0, trackLength);
+    car.percent = (car.z % SEG_LEN) / SEG_LEN;
+    findSegment(car.z).cars.push(car);
+  }
+}
+function applyReplayAt(t) {
+  if (!replayData || !replayData.length) return;
+  var a = replayData[0], b = replayData[replayData.length - 1], i;
+  if (t <= a.t) { applySnap(a); return; }
+  if (t >= b.t) { applySnap(b); return; }
+  for (i = 1; i < replayData.length; i++)
+    if (replayData[i].t >= t) { a = replayData[i - 1]; b = replayData[i]; break; }
+  var f = (t - a.t) / Math.max(0.0001, b.t - a.t);
+  applySnap({
+    t: t, dist: lerp(a.dist, b.dist, f), x: lerp(a.x, b.x, f),
+    speed: lerp(a.speed, b.speed, f), steer: lerp(a.steer, b.steer, f),
+    sky: a.sky, hill: a.hill, coins: f < 0.5 ? a.coins : b.coins,
+    cars: a.cars.map(function (ca, k) {
+      var cb = b.cars[k] || ca;
+      return { progress: lerp(ca.progress, cb.progress, f),
+               offset: lerp(ca.offset, cb.offset, f),
+               speed: lerp(ca.speed, cb.speed, f),
+               finished: f < 0.5 ? ca.finished : cb.finished };
+    })
+  });
+}
+function startReplay() {
+  if (state !== "over" || !replayData || replayData.length < 2) return;
+  state = "replay"; replayT = 0;
+  document.getElementById("overOverlay").classList.add("hidden");
+  document.getElementById("replayBar").classList.add("show");
+  if (document.activeElement && document.activeElement.blur)
+    document.activeElement.blur();
+  applyReplayAt(replayData[0].t);
+  updateHud(true);
+  haptic(14, 0, 0.2, 40);
+}
+function endReplay() {
+  if (state !== "replay") return;
+  state = "over";
+  document.getElementById("replayBar").classList.remove("show");
+  if (replayFinal) applySnap(replayFinal);
+  document.getElementById("overOverlay").classList.remove("hidden");
+  renderFinalTexts(); updateHud(true);
+  haptic(10, 0, 0.18, 35);
+}
+function updateReplay(dt) {
+  replayT += dt;
+  var start = replayData[0].t, end = replayData[replayData.length - 1].t;
+  if (start + replayT >= end) { endReplay(); return; }
+  applyReplayAt(start + replayT);
+  spawnTrail(dt);
+  for (var p = particles.length - 1; p >= 0; p--) {
+    var pt = particles[p]; pt.life += dt;
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    pt.vy += (pt.grav === undefined ? 60 : pt.grav) * dt;
+    if (pt.life >= pt.maxLife) particles.splice(p, 1);
+  }
+  updateHud(false);
+}
+/* Récompenses de fin de course : XP, points et
+   bonus de coupe. Appelé une seule fois par finishRace. */
+function applyRaceRewards() {
+  var cupBonusCoins = 0;
+  if (cup && cup.entries) {
+    var order = [0, 1, 2].sort(function (a, b) {
+      var pa = a === 0 ? distance : cars[a - 1].progress;
+      var pb = b === 0 ? distance : cars[b - 1].progress;
+      return pb - pa;
+    });
+    var pts = [10, 6, 3];
+    for (var i = 0; i < 3; i++) cup.points[order[i]] += pts[i];
+    if (cup.idx >= cupMaps().length - 1) {
+      cup.done = true;
+      var rankOrder = [0, 1, 2].sort(function (a, b) {
+        return cup.points[b] - cup.points[a] || a - b;
+      });
+      cup.rank = rankOrder.indexOf(0) + 1;
+      cupBonusCoins = [90, 50, 30][cup.rank - 1];
+      cup.bonus = cupBonusCoins;
+      awardCoins(cupBonusCoins);
+      addXP([70, 40, 20][cup.rank - 1]);
+    }
+  }
+  addXP(30 + [30, 18, 10][finalPosition - 1] + raceCoins + overtakes * 2);
+  var enduranceBonus = 0;
+  if (raceLaps === 2) {           /* endurance : bonus pièces + XP */
+    enduranceBonus = 25;
+    awardCoins(enduranceBonus);
+    addXP(40);
+  }
+  lastRewards = { xp: xpEarnedThisRace,
+                  levelUp: levelInfo().level > levelAtRaceStart,
+                  enduranceBonus: enduranceBonus, newTrophies: [] };
+  renderMenuInfo();
+}
+
+/* ============================================================
+   STATISTIQUES LOCALES + TROPHÉES + PROFIL + MODE PHOTO
+   Tout est gardé dans le navigateur (localStorage protégé) :
+   aucun compte, aucun serveur, aucun classement en ligne.
+   Les trophées sont permanents (pas quotidiens) et purement
+   honorifiques : ils ne touchent ni à la vitesse ni aux bots.
+   ============================================================ */
+var stats = (function () {
+  var base = { races: 0, wins: 0, coins: 0, overtakes: 0, cupWins: 0,
+               cupWinsByCup: [0, 0, 0],
+               km: 0, enduranceFinishes: 0,
+               winsByMap: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+               bestByMap: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] };
+  try {
+    var v = JSON.parse(loadPref("bombogaz.stats") || "null");
+    if (v && typeof v === "object") {
+      for (var k in base) if (typeof v[k] === typeof base[k]) base[k] = v[k];
+      /* ancien championnat : ses victoires comptent comme coupes gagnées */
+      if (typeof v.champWins === "number" && !base.cupWins)
+        base.cupWins = v.champWins;
+      function pad16(a) {
+        var out = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+        if (Array.isArray(a))
+          for (var i = 0; i < 16 && i < a.length; i++)
+            if (typeof a[i] === "number") out[i] = a[i];
+        return out;
+      }
+      base.winsByMap = pad16(base.winsByMap);
+      base.bestByMap = pad16(base.bestByMap);
+      if (!Array.isArray(base.cupWinsByCup) || base.cupWinsByCup.length !== 3)
+        base.cupWinsByCup = [0, 0, 0];
+    }
+  } catch (e) { /* stats illisibles : on repart de zéro */ }
+  return base;
+})();
+function saveStats() { savePref("bombogaz.stats", JSON.stringify(stats)); }
+var TROPHIES = [
+  { id: "firstWin", icon: "🏁", name: { fr: "Première victoire", en: "First Win" },
+    desc: { fr: "Gagner une course", en: "Win a race" },
+    test: function () { return stats.wins >= 1; } },
+  { id: "wins5", icon: "⭐", name: { fr: "5 victoires", en: "5 Wins" },
+    desc: { fr: "Gagner 5 courses", en: "Win 5 races" },
+    test: function () { return stats.wins >= 5; } },
+  { id: "races10", icon: "🏎️", name: { fr: "10 courses", en: "10 Races" },
+    desc: { fr: "Finir 10 courses", en: "Finish 10 races" },
+    test: function () { return stats.races >= 10; } },
+  { id: "races25", icon: "🔥", name: { fr: "25 courses", en: "25 Races" },
+    desc: { fr: "Finir 25 courses", en: "Finish 25 races" },
+    test: function () { return stats.races >= 25; } },
+  { id: "coins100", icon: "🪙", name: { fr: "100 pièces", en: "100 Coins" },
+    desc: { fr: "Ramasser 100 pièces", en: "Collect 100 coins" },
+    test: function () { return stats.coins >= 100; } },
+  { id: "coins500", icon: "💰", name: { fr: "500 pièces", en: "500 Coins" },
+    desc: { fr: "Ramasser 500 pièces", en: "Collect 500 coins" },
+    test: function () { return stats.coins >= 500; } },
+  { id: "overtakes10", icon: "💨", name: { fr: "10 dépassements", en: "10 Overtakes" },
+    desc: { fr: "Dépasser 10 fois", en: "Overtake 10 times" },
+    test: function () { return stats.overtakes >= 10; } },
+  { id: "overtakes50", icon: "🌪️", name: { fr: "50 dépassements", en: "50 Overtakes" },
+    desc: { fr: "Dépasser 50 fois", en: "Overtake 50 times" },
+    test: function () { return stats.overtakes >= 50; } },
+  { id: "champion", icon: "🏆", name: { fr: "Vainqueur de coupe", en: "Cup Winner" },
+    desc: { fr: "Gagner une coupe", en: "Win a cup" },
+    test: function () { return stats.cupWins >= 1; } },
+  { id: "cupMushroom", icon: "🍄", name: { fr: "Coupe Champignon", en: "Mushroom Cup" },
+    desc: { fr: "Gagner la Coupe Champignon", en: "Win the Mushroom Cup" },
+    test: function () { return stats.cupWinsByCup[0] >= 1; } },
+  { id: "cupStar", icon: "⭐", name: { fr: "Coupe Étoile", en: "Star Cup" },
+    desc: { fr: "Gagner la Coupe Étoile", en: "Win the Star Cup" },
+    test: function () { return stats.cupWinsByCup[1] >= 1; } },
+  { id: "cupPlush", icon: "🧸", name: { fr: "Coupe Plush", en: "Plush Cup" },
+    desc: { fr: "Gagner la Coupe Plush", en: "Win the Plush Cup" },
+    test: function () { return stats.cupWinsByCup[2] >= 1; } },
+  { id: "fast80", icon: "⏱️", name: { fr: "Sous 1:20", en: "Under 1:20" },
+    desc: { fr: "Un tour en moins de 1:20", en: "One lap under 1:20" },
+    test: function () { return bestTime > 0 && bestTime < 80; } },
+  { id: "fast75", icon: "⚡", name: { fr: "Sous 1:15", en: "Under 1:15" },
+    desc: { fr: "Un tour en moins de 1:15", en: "One lap under 1:15" },
+    test: function () { return bestTime > 0 && bestTime < 75; } },
+  { id: "endurance", icon: "🔁", name: { fr: "Endurance", en: "Endurance" },
+    desc: { fr: "Finir une endurance", en: "Finish an endurance race" },
+    test: function () { return stats.enduranceFinishes >= 1; } },
+  { id: "collection", icon: "🎨", name: { fr: "Collectionneur", en: "Collector" },
+    desc: { fr: "5 skins ou traînées", en: "Own 5 skins or trails" },
+    test: function () { return ownedSkins.length + ownedTrails.length >= 5; } },
+  { id: "allMaps", icon: "🗺️", name: { fr: "Tour du monde", en: "World Tour" },
+    desc: { fr: "Gagner sur 6 maps différentes", en: "Win on 6 different maps" },
+    test: function () {
+      return stats.winsByMap.filter(function (n) { return n >= 1; }).length >= 6;
+    } }
+];
+function unlockedTrophyIds() {
+  return TROPHIES.filter(function (t) { return t.test(); })
+                 .map(function (t) { return t.id; });
+}
+/* Appelé une fois par finishRace : met à jour les stats et
+   renvoie les noms des trophées fraîchement débloqués. */
+function recordRaceStats() {
+  var before = unlockedTrophyIds();
+  stats.races++;
+  if (finalPosition === 1) {
+    stats.wins++;
+    stats.winsByMap[(stage - 1) % STAGES.length]++;
+  }
+  stats.coins += raceCoins;
+  stats.overtakes += overtakes;
+  stats.km += distance / 50000;
+  if (raceLaps === 2) stats.enduranceFinishes++;
+  if (cup && cup.done && cup.rank === 1) {
+    stats.cupWins++;
+    stats.cupWinsByCup[cup.cupIdx]++;
+  }
+  if (raceLaps === 1) {
+    var mi = (stage - 1) % STAGES.length;
+    if (!stats.bestByMap[mi] || raceTime < stats.bestByMap[mi])
+      stats.bestByMap[mi] = raceTime;
+  }
+  saveStats();
+  return TROPHIES.filter(function (t) {
+    return t.test() && before.indexOf(t.id) < 0;
+  }).map(function (t) { return t.icon + " " + t.name[lang]; });
+}
+/* ----- écran profil : stats, records par map, trophées ----- */
+var profileOpen = false;
+function buildProfile() {
+  var scroll = document.getElementById("profileScroll");
+  if (!scroll) return;
+  var li = levelInfo();
+  function row(label, val) {
+    return "<div class='statRow'><span>" + label +
+           "</span><span class='statVal'>" + val + "</span></div>";
+  }
+  var html = "<div class='shopSection'>" + T.statsTitle + "</div>";
+  html += row(T.level(li.level, li.title), "🪙 " + coinDisplay());
+  html += row(T.statRaces, stats.races);
+  html += row(T.statWins, stats.wins);
+  html += row(T.statCoins, stats.coins);
+  html += row(T.statOvertakes, stats.overtakes);
+  html += row(T.statCupWins, stats.cupWins);
+  html += row(T.statDistance, Math.round(stats.km) + " km");
+  html += row(T.statBest, bestTime ? formatTime(bestTime) : T.noTime);
+  html += row(T.statBestEndurance,
+              bestEndurance ? formatTime(bestEndurance) : T.noTime);
+  html += "<div class='shopSection'>" + T.statBestMaps + "</div>";
+  for (var i = 0; i < STAGES.length; i++)
+    html += row(T.maps[String(i)],
+                stats.bestByMap[i] ? formatTime(stats.bestByMap[i]) : T.noTime);
+  var unlocked = unlockedTrophyIds();
+  html += "<div class='shopSection'>" + T.trophiesTitle + " · " +
+          T.trophiesCount(unlocked.length, TROPHIES.length) + "</div>";
+  html += "<div class='trophyGrid'>";
+  TROPHIES.forEach(function (t) {
+    var on = unlocked.indexOf(t.id) >= 0;
+    html += "<div class='trophyCard" + (on ? "" : " locked") + "'" +
+      (on ? "" : " aria-label='" + escHtml(t.name[lang]) + " — " + T.trophyLocked + "'") + ">" +
+      "<div class='trophyIcon'>" + (on ? t.icon : "🔒") + "</div>" +
+      "<div class='trophyName'>" + escHtml(t.name[lang]) + "</div>" +
+      "<div class='trophyDesc'>" + escHtml(t.desc[lang]) + "</div></div>";
+  });
+  html += "</div>";
+  scroll.innerHTML = html;
+}
+function openProfile() {
+  if (state !== "menu" || profileOpen || shopOpen) return;
+  profileOpen = true;
+  closeSettings();
+  buildProfile();
+  document.getElementById("profileOverlay").classList.remove("hidden");
+  document.getElementById("btnProfileClose").focus();
+  haptic(12, 0, 0.2, 40);
+}
+function closeProfile() {
+  if (!profileOpen) return;
+  profileOpen = false;
+  document.getElementById("profileOverlay").classList.add("hidden");
+  var btn = document.getElementById("btnProfile");
+  if (btn) btn.focus();
+  haptic(10, 0, 0.18, 35);
+}
+document.getElementById("btnProfile").addEventListener("click", function () {
+  initAudio(); openProfile();
+});
+document.getElementById("btnProfileClose").addEventListener("click", closeProfile);
+
+/* ----- mode photo : capture l'image du jeu en PNG téléchargeable.
+   Touche F en course / pause / résultats, ou bouton PHOTO en pause. ----- */
+function capturePhoto() {
+  try { render(); } catch (e) { /* on capture l'image actuelle */ }
+  try {
+    var scale = 3;
+    var c = document.createElement("canvas");
+    c.width = W * scale; c.height = H * scale;
+    var g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(buffer, 0, 0, c.width, c.height);
+    g.font = "700 " + (15 * scale) + "px " + FONT_STACK;
+    g.textAlign = "left";
+    g.fillStyle = "rgba(0,0,0,0.65)";
+    g.fillText("BOMBOGAZ.IO", 10 * scale + 2, c.height - 10 * scale + 2);
+    g.fillStyle = "#ffd76e";
+    g.fillText("BOMBOGAZ.IO", 10 * scale, c.height - 10 * scale);
+    var a = document.createElement("a");
+    a.download = "bombogaz-photo.png";
+    a.href = c.toDataURL("image/png");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) { /* téléchargement bloqué : le flash confirme quand même */ }
+  var flash = document.getElementById("photoFlash");
+  flash.classList.add("show");
+  setTimeout(function () { flash.classList.remove("show"); }, 50);
+  tone(1568, 0.06, "square", 0.1);
+  tone(880, 0.09, "square", 0.09, 0.06);
+  haptic(18, 0.1, 0.3, 60);
+  if (state === "pause") {
+    var btn = document.getElementById("btnPhoto");
+    btn.textContent = T.photoSaved;
+    setTimeout(function () { btn.textContent = T.photo; }, 1300);
+  }
+}
+
 /* Le skin équipé remplace la couleur unie ; choisir une couleur
    dans les paramètres déséquipe le skin (voir chooseColor). */
 function refreshPlayerFrames() {
@@ -1592,13 +2551,173 @@ function chevronSprite(dir) {
     }
   });
 }
+function snowPineSprite() {
+  return makeSprite(48, 76, function (g) {
+    shadow(g, 26, 71, 17, 5);
+    px(g, 21, 58, 6, 14, "#4a3220"); px(g, 21, 58, 2, 14, "#33220f");
+    var rows = [[0,10],[8,16],[16,22],[26,28],[36,34],[46,40]];
+    for (var i = 0; i < rows.length; i++) {
+      var y = rows[i][0], w = rows[i][1];
+      px(g, 24 - w / 2, y, w, 12, i % 2 ? "#1a5c46" : "#1f7052");
+      px(g, 24 - w / 2, y, w, 4, "#ffffff");
+      px(g, 24 - w / 2 + 3, y + 4, w - 9, 3, "#dceefb");
+    }
+    px(g, 21, 0, 6, 5, "#ffffff");
+  });
+}
+function crystalSprite() {
+  return makeSprite(44, 62, function (g) {
+    shadow(g, 24, 57, 17, 4);
+    function shard(cx, top, w, col, hi) {
+      g.fillStyle = col; g.beginPath();
+      g.moveTo(cx, top); g.lineTo(cx + w / 2, top + 16);
+      g.lineTo(cx + w / 2 - 2, 58); g.lineTo(cx - w / 2 + 2, 58);
+      g.lineTo(cx - w / 2, top + 16); g.closePath(); g.fill();
+      g.fillStyle = hi; g.beginPath();
+      g.moveTo(cx, top); g.lineTo(cx + w / 4, top + 14);
+      g.lineTo(cx + w / 4 - 1, 58); g.lineTo(cx - 1, 58);
+      g.closePath(); g.fill();
+    }
+    shard(14, 22, 15, "#7a4fd0", "#c79aff");
+    shard(30, 12, 17, "#8b46e8", "#e0c2ff");
+    shard(22, 2, 14, "#a86ef0", "#ffffff");
+    px(g, 20, 8, 3, 10, "#ffffff");
+  });
+}
+function lavaRockSprite() {
+  return makeSprite(48, 40, function (g) {
+    shadow(g, 26, 35, 20, 4);
+    px(g, 5, 20, 38, 15, "#2a1a16"); px(g, 10, 11, 28, 11, "#3d2620");
+    px(g, 16, 4, 16, 9, "#4a2e24"); px(g, 5, 20, 9, 15, "#1c100c");
+    px(g, 14, 15, 12, 3, "#ff5722"); px(g, 24, 24, 14, 3, "#ff7b39");
+    px(g, 18, 8, 8, 3, "#ffd76e"); px(g, 30, 30, 8, 3, "#ff2233");
+    px(g, 12, 28, 6, 3, "#ff7b39");
+  });
+}
+function mushroomSprite() {
+  return makeSprite(52, 58, function (g) {
+    shadow(g, 28, 53, 19, 4);
+    px(g, 20, 30, 12, 22, "#f2e3c6"); px(g, 20, 30, 4, 22, "#d9c49c");
+    px(g, 6, 20, 40, 12, "#d7263d"); px(g, 12, 10, 28, 12, "#e83a4a");
+    px(g, 19, 3, 14, 9, "#f0566a");
+    px(g, 13, 14, 7, 6, "#ffffff"); px(g, 31, 9, 6, 5, "#ffffff");
+    px(g, 36, 22, 6, 5, "#ffffff"); px(g, 18, 25, 5, 4, "#ffffff");
+    px(g, 23, 38, 6, 8, "#7a4a2b");
+  });
+}
+function candySprite() {
+  return makeSprite(44, 72, function (g) {
+    shadow(g, 24, 67, 15, 4);
+    px(g, 20, 34, 5, 32, "#f5f5f5"); px(g, 20, 34, 2, 32, "#d9d9e6");
+    g.fillStyle = "#ff5d9e"; g.beginPath(); g.arc(22, 20, 18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffffff"; g.beginPath(); g.arc(22, 20, 13, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ff8fbf"; g.beginPath(); g.arc(22, 20, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e83a7e"; g.beginPath(); g.arc(22, 20, 4, 0, Math.PI * 2); g.fill();
+    px(g, 12, 8, 5, 4, "rgba(255,255,255,0.85)");
+  });
+}
+function autumnSprite() {
+  return makeSprite(56, 62, function (g) {
+    shadow(g, 30, 57, 19, 5);
+    px(g, 25, 40, 6, 18, "#5a3a22"); px(g, 18, 34, 5, 10, "#5a3a22"); px(g, 34, 34, 5, 10, "#5a3a22");
+    var cols = ["#e86a2a", "#f28c2e", "#d94f2a", "#f2b13d"];
+    var blobs = [[28,20,20],[14,28,13],[42,28,13],[28,34,16],[18,14,11],[38,14,11]];
+    for (var i = 0; i < blobs.length; i++) {
+      g.fillStyle = cols[i % cols.length];
+      g.beginPath(); g.arc(blobs[i][0], blobs[i][1], blobs[i][2] / 1.4, 0, Math.PI * 2); g.fill();
+    }
+    px(g, 10, 52, 4, 3, "#f28c2e"); px(g, 40, 54, 4, 3, "#d94f2a"); px(g, 26, 55, 4, 3, "#f2b13d");
+  });
+}
+function sakuraSprite() {
+  return makeSprite(58, 62, function (g) {
+    shadow(g, 31, 57, 20, 5);
+    px(g, 26, 38, 6, 20, "#4a3226"); px(g, 17, 32, 5, 11, "#4a3226"); px(g, 37, 32, 5, 11, "#4a3226");
+    var cols = ["#ffb7d5", "#ff9ecb", "#ffd3e8", "#ff8fbf"];
+    var blobs = [[29,19,21],[14,27,13],[44,27,13],[29,33,16],[18,12,11],[40,12,11]];
+    for (var i = 0; i < blobs.length; i++) {
+      g.fillStyle = cols[i % cols.length];
+      g.beginPath(); g.arc(blobs[i][0], blobs[i][1], blobs[i][2] / 1.4, 0, Math.PI * 2); g.fill();
+    }
+    px(g, 12, 50, 4, 3, "#ffb7d5"); px(g, 42, 52, 4, 3, "#ff9ecb"); px(g, 27, 54, 4, 3, "#ffd3e8");
+  });
+}
+function umbrellaSprite() {
+  return makeSprite(56, 52, function (g) {
+    shadow(g, 30, 47, 20, 4);
+    px(g, 27, 20, 4, 26, "#8a6238");
+    var cols = ["#ff5964", "#ffffff", "#17b8c4", "#ffffff"];
+    for (var i = 0; i < 4; i++) {
+      g.fillStyle = cols[i];
+      g.beginPath();
+      g.moveTo(28, 4);
+      g.arc(28, 22, 26, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4);
+      g.closePath(); g.fill();
+    }
+    px(g, 26, 0, 4, 6, "#ffd76e");
+  });
+}
+function towerSprite() {
+  return makeSprite(54, 84, function (g) {
+    shadow(g, 29, 79, 20, 5);
+    px(g, 12, 30, 30, 48, "#b8b4c9"); px(g, 12, 30, 8, 48, "#8f8aa8");
+    for (var i = 0; i < 4; i++) px(g, 10 + i * 10, 22, 7, 10, "#a8a4bd");
+    px(g, 8, 20, 38, 5, "#6e6a8a");
+    g.fillStyle = "#2b6fe8"; g.beginPath();
+    g.moveTo(6, 22); g.lineTo(27, 2); g.lineTo(48, 22); g.closePath(); g.fill();
+    px(g, 25, 0, 3, 8, "#c9ccd9");
+    g.fillStyle = "#ffd76e"; g.beginPath();
+    g.moveTo(28, 0); g.lineTo(40, 3); g.lineTo(28, 7); g.closePath(); g.fill();
+    px(g, 23, 40, 8, 12, "#ffd76e"); px(g, 23, 40, 8, 3, "#fff3b0");
+    px(g, 22, 62, 10, 16, "#4a3226");
+  });
+}
+function rocketSprite() {
+  return makeSprite(48, 80, function (g) {
+    shadow(g, 26, 75, 17, 4);
+    px(g, 8, 52, 10, 20, "#d7263d"); px(g, 30, 52, 10, 20, "#d7263d");
+    px(g, 16, 18, 16, 54, "#eef1f8"); px(g, 16, 18, 5, 54, "#c9d2e6");
+    g.fillStyle = "#d7263d"; g.beginPath();
+    g.moveTo(16, 20); g.lineTo(24, 2); g.lineTo(32, 20); g.closePath(); g.fill();
+    g.fillStyle = "#17b8c4"; g.beginPath(); g.arc(24, 34, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#a8dcff"; g.beginPath(); g.arc(22, 32, 2.5, 0, Math.PI * 2); g.fill();
+    px(g, 16, 52, 16, 5, "#ffd76e");
+    px(g, 19, 72, 10, 5, "#4a4a58");
+  });
+}
+function plushSprite() {
+  return makeSprite(50, 58, function (g) {
+    shadow(g, 27, 53, 18, 4);
+    g.fillStyle = "#c98d5e";
+    g.beginPath(); g.arc(13, 10, 8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(37, 10, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e8b98a";
+    g.beginPath(); g.arc(13, 10, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(37, 10, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#d9a06b";
+    g.beginPath(); g.arc(25, 20, 15, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(25, 42, 14, 13, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f2d7b8";
+    g.beginPath(); g.ellipse(25, 26, 8, 6, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(25, 44, 8, 9, 0, 0, Math.PI * 2); g.fill();
+    px(g, 17, 16, 4, 5, "#2b1a10"); px(g, 29, 16, 4, 5, "#2b1a10");
+    px(g, 22, 23, 6, 4, "#2b1a10");
+    g.fillStyle = "#ff9ecb";
+    g.beginPath(); g.arc(13, 24, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(37, 24, 4, 0, Math.PI * 2); g.fill();
+  });
+}
 var SPRITES = {
   pine: pineSprite(), round: roundTreeSprite(), palm: palmSprite(),
   cactus: cactusSprite(), rock: rockSprite(), bush: bushSprite(),
   house: houseSprite(), sign: signSprite(), billboard: billboardSprite(),
   lamp: lampSprite(), tires: tireStackSprite(),
   grandstand: grandstandSprite(), flag: flagSprite(),
-  chevronR: chevronSprite(1), chevronL: chevronSprite(-1)
+  chevronR: chevronSprite(1), chevronL: chevronSprite(-1),
+  snowpine: snowPineSprite(), crystal: crystalSprite(), lavarock: lavaRockSprite(),
+  mushroom: mushroomSprite(), candy: candySprite(), autumn: autumnSprite(),
+  sakura: sakuraSprite(), umbrella: umbrellaSprite(), tower: towerSprite(),
+  rocket: rocketSprite(), plush: plushSprite()
 };
 
 /* ============================================================
@@ -1611,31 +2730,105 @@ var SPRITES = {
    l'opposé de la lumière.
    ============================================================ */
 var STAGES = [
-  { name: "CAMPAGNE", horizon: "hills", sky: ["#3a1c71", "#d76d77", "#ffaf7b"], sun: "#ffd76e",
+  { name: "CAMPAGNE", weather: "snow", horizon: "hills", sky: ["#3a1c71", "#d76d77", "#ffaf7b"], sun: "#ffd76e",
     mFar: "#8a3a6b", mNear: "#4a1e4f", ground: ["#63b832", "#55a329"],
     road: ["#5d5d68", "#565660"], rumble: ["#f2f2f2", "#d7263d"], lane: "#f7f7f7",
     fog: "#ff9e7d", tint: null, night: false,
     shadow: { len: 0.85, alpha: 0.30, sunH: 0.47 },
     deco: { tree: "pine", tree2: "round", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
-  { name: "DÉSERT", horizon: "mesas", sky: ["#1f1147", "#b83a5e", "#ff8c42"], sun: "#ffb347",
+  { name: "DÉSERT", weather: "clear", horizon: "mesas", sky: ["#1f1147", "#b83a5e", "#ff8c42"], sun: "#ffb347",
     mFar: "#7a2d52", mNear: "#471c3a", ground: ["#e3a857", "#d69a42"],
     road: ["#6e5c54", "#66544c"], rumble: ["#f2e3c6", "#b83a2e"], lane: "#ffe9c9",
     fog: "#e8836b", tint: null, night: false,
     shadow: { len: 1.15, alpha: 0.34, sunH: 0.56 },
     deco: { tree: "cactus", tree2: "cactus", house: "rock", sign: "sign", lamp: "sign", rock: "rock", bush: "rock", billboard: "billboard" } },
-  { name: "VILLE DE NUIT", horizon: "city", sky: ["#03031a", "#101744", "#2a2a72"], sun: "#e8ecff",
+  { name: "VILLE DE NUIT", weather: "fog", horizon: "city", sky: ["#03031a", "#101744", "#2a2a72"], sun: "#e8ecff",
     mFar: "#141b4d", mNear: "#0a0e30", ground: ["#262640", "#1e1e33"],
     road: ["#3d3d4c", "#363644"], rumble: ["#7df9ff", "#ff2e88"], lane: "#cfd8ff",
     fog: "#191938", tint: "rgba(8,8,48,0.16)", night: true,
     shadow: { len: 0.55, alpha: 0.20, sunH: 0.40 },
     deco: { tree: "lamp", tree2: "pine", house: "billboard", sign: "sign", lamp: "lamp", rock: "tires", bush: "tires", billboard: "billboard" } },
-  { name: "CÔTE À L'AUBE", horizon: "sea", sky: ["#0f4c81", "#3aa6b9", "#f9d976"], sun: "#fff3b0",
+  { name: "CÔTE À L'AUBE", weather: "rain", horizon: "sea", sky: ["#0f4c81", "#3aa6b9", "#f9d976"], sun: "#fff3b0",
     mFar: "#2a7a9e", mNear: "#175a7a", ground: ["#46b96e", "#3aa75e"],
     road: ["#5d646e", "#545a63"], rumble: ["#ffffff", "#17b8c4"], lane: "#ffffff",
     fog: "#a8d8d8", tint: null, night: false,
     shadow: { len: 1.0, alpha: 0.28, sunH: 0.52 },
-    deco: { tree: "palm", tree2: "palm", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } }
+    deco: { tree: "palm", tree2: "palm", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "VOLCAN", weather: "embers", horizon: "volcano", sky: ["#1a0510", "#5c1220", "#ff5722"], sun: "#ffb347",
+    mFar: "#4a1420", mNear: "#2a0a12", ground: ["#3d2a26", "#33221e"],
+    road: ["#4a3a36", "#42322e"], rumble: ["#ffd76e", "#d7263d"], lane: "#ffe9c9",
+    fog: "#7a2d1e", tint: "rgba(60,10,0,0.12)", night: false,
+    shadow: { len: 0.7, alpha: 0.30, sunH: 0.50 },
+    deco: { tree: "lavarock", tree2: "crystal", house: "lavarock", sign: "sign", lamp: "lamp", rock: "lavarock", bush: "crystal", billboard: "billboard" } },
+  { name: "ALPES", weather: "snow", horizon: "peaks", sky: ["#1c3a6e", "#7ab3e8", "#e8f7ff"], sun: "#ffffff",
+    mFar: "#7a9ac4", mNear: "#4a6a9e", ground: ["#e8f2fa", "#d5e6f5"],
+    road: ["#5d646e", "#545a63"], rumble: ["#ffffff", "#2b6fe8"], lane: "#ffffff",
+    fog: "#cfe4f5", tint: null, night: false,
+    shadow: { len: 1.0, alpha: 0.22, sunH: 0.45 },
+    deco: { tree: "snowpine", tree2: "pine", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "crystal", billboard: "billboard" } },
+  { name: "FORÊT CHAMPIGNON", weather: "clear", horizon: "hills", sky: ["#4a1e6e", "#c94f7c", "#ffb37b"], sun: "#ffd76e",
+    mFar: "#7a3a6b", mNear: "#3d5a2e", ground: ["#5aa832", "#4c9429"],
+    road: ["#5d5d68", "#565660"], rumble: ["#ffffff", "#d7263d"], lane: "#ffffff",
+    fog: "#ff9e8a", tint: null, night: false,
+    shadow: { len: 0.9, alpha: 0.30, sunH: 0.48 },
+    deco: { tree: "mushroom", tree2: "round", house: "mushroom", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "CIEL ARC-EN-CIEL", weather: "sparkle", horizon: "rainbow", sky: ["#12083d", "#4a2a9e", "#c94f9e"], sun: "#fff3b0",
+    mFar: "#3a2a7a", mNear: "#241a52", ground: ["#4a3a8a", "#3d2f75"],
+    road: ["#3d3d5c", "#34344e"], rumble: ["#ffffff", "#ff5d9e"], lane: "#ffe9f4",
+    fog: "#6b4fae", tint: "rgba(40,10,90,0.10)", night: true,
+    shadow: { len: 0.6, alpha: 0.22, sunH: 0.42 },
+    deco: { tree: "crystal", tree2: "lamp", house: "billboard", sign: "sign", lamp: "lamp", rock: "crystal", bush: "crystal", billboard: "billboard" } },
+  { name: "PAYS BONBON", weather: "sparkle", horizon: "candy", sky: ["#7a2a6e", "#ff7ab0", "#ffd3e8"], sun: "#fff3b0",
+    mFar: "#c94f8a", mNear: "#8a3a6e", ground: ["#7ee0b8", "#63cf9e"],
+    road: ["#8a6a7a", "#7a5c6b"], rumble: ["#ffffff", "#ff5d9e"], lane: "#ffffff",
+    fog: "#ffb7d5", tint: null, night: false,
+    shadow: { len: 0.8, alpha: 0.26, sunH: 0.46 },
+    deco: { tree: "candy", tree2: "mushroom", house: "house", sign: "sign", lamp: "lamp", rock: "candy", bush: "bush", billboard: "billboard" } },
+  { name: "PLAGE TROPICALE", weather: "clear", horizon: "sea", sky: ["#1a6eae", "#3ab6d9", "#ffe9a3"], sun: "#fff3b0",
+    mFar: "#2a9e8a", mNear: "#1e7a6b", ground: ["#f2d98a", "#e8cc74"],
+    road: ["#6e6a62", "#625e56"], rumble: ["#ffffff", "#17b8c4"], lane: "#ffffff",
+    fog: "#a8e0d8", tint: null, night: false,
+    shadow: { len: 0.7, alpha: 0.26, sunH: 0.40 },
+    deco: { tree: "palm", tree2: "umbrella", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "FORÊT D'AUTOMNE", weather: "clear", horizon: "hills", sky: ["#4a1e3d", "#c95a3d", "#ffb35c"], sun: "#ffb347",
+    mFar: "#8a4a3d", mNear: "#5a2e24", ground: ["#b86a2e", "#a65c26"],
+    road: ["#5c524e", "#524844"], rumble: ["#f2e3c6", "#c94f1e"], lane: "#ffe9c9",
+    fog: "#e89a6b", tint: null, night: false,
+    shadow: { len: 1.1, alpha: 0.32, sunH: 0.54 },
+    deco: { tree: "autumn", tree2: "round", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "JARDIN SAKURA", weather: "petals", horizon: "sakura", sky: ["#5a2a6e", "#e87ab0", "#ffd3e8"], sun: "#fff3b0",
+    mFar: "#a85a8a", mNear: "#5a3a5e", ground: ["#63b86e", "#54a55e"],
+    road: ["#5d5a66", "#524f5c"], rumble: ["#ffffff", "#ff8fbf"], lane: "#ffffff",
+    fog: "#ffb7d5", tint: null, night: false,
+    shadow: { len: 0.85, alpha: 0.27, sunH: 0.47 },
+    deco: { tree: "sakura", tree2: "round", house: "house", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "BASE SPATIALE", weather: "sparkle", horizon: "planet", sky: ["#02020f", "#0d1440", "#2a2a72"], sun: "#e8ecff",
+    mFar: "#1c2452", mNear: "#101736", ground: ["#4a4e63", "#3d4154"],
+    road: ["#343644", "#2c2e3a"], rumble: ["#7df9ff", "#ffd76e"], lane: "#cfd8ff",
+    fog: "#1c2044", tint: "rgba(4,4,36,0.14)", night: true,
+    shadow: { len: 0.55, alpha: 0.20, sunH: 0.38 },
+    deco: { tree: "rocket", tree2: "crystal", house: "billboard", sign: "sign", lamp: "lamp", rock: "rock", bush: "crystal", billboard: "billboard" } },
+  { name: "CHÂTEAU ROYAL", weather: "clear", horizon: "castle", sky: ["#1c2a6e", "#7a5aae", "#ffb37b"], sun: "#ffd76e",
+    mFar: "#4a3a7a", mNear: "#2e2452", ground: ["#4c9e3d", "#3f8a33"],
+    road: ["#5c5c66", "#52525c"], rumble: ["#ffd76e", "#2b6fe8"], lane: "#ffffff",
+    fog: "#c9a8d8", tint: null, night: false,
+    shadow: { len: 0.95, alpha: 0.29, sunH: 0.50 },
+    deco: { tree: "pine", tree2: "round", house: "tower", sign: "sign", lamp: "lamp", rock: "rock", bush: "bush", billboard: "billboard" } },
+  { name: "ROYAUME PLUSH", weather: "petals", horizon: "sakura", sky: ["#8a5aae", "#ffb7d5", "#fff0f7"], sun: "#fff3b0",
+    mFar: "#c98ab8", mNear: "#8a5a8a", ground: ["#8fd9b4", "#76c79e"],
+    road: ["#8f7a99", "#7f6a8a"], rumble: ["#ffffff", "#ff9ecb"], lane: "#ffffff",
+    fog: "#ffd3e8", tint: null, night: false,
+    shadow: { len: 0.75, alpha: 0.24, sunH: 0.44 },
+    deco: { tree: "plush", tree2: "sakura", house: "house", sign: "sign", lamp: "lamp", rock: "plush", bush: "bush", billboard: "billboard" } },
+  { name: "GROTTE CRISTAL", weather: "sparkle", horizon: "cave", sky: ["#0d0524", "#2a1452", "#4a2a7a"], sun: "#c79aff",
+    mFar: "#2e1a52", mNear: "#1a0f36", ground: ["#3d2a5e", "#33244e"],
+    road: ["#3a3650", "#322f44"], rumble: ["#7df9ff", "#8b46e8"], lane: "#e0c2ff",
+    fog: "#3a2470", tint: "rgba(20,4,50,0.12)", night: true,
+    shadow: { len: 0.6, alpha: 0.22, sunH: 0.40 },
+    deco: { tree: "crystal", tree2: "crystal", house: "crystal", sign: "sign", lamp: "lamp", rock: "rock", bush: "crystal", billboard: "billboard" } }
 ];
+/* Chaque map transpose la musique : même morceau, autre tonalité. */
+var STAGE_TRANSPOSE = [0, 2, -2, 3, 5, -4, 4, 7, -3, 6, -5, 1, -6, 8, -1, 9];
 
 /* ============================================================
    PISTE (segments façon arcade d'époque)
@@ -1770,7 +2963,7 @@ function currentSectionIdx(segIdx) {
 var lastSectionIdx = -1;
 
 function buildTrack() {
-  segments = []; trackSections = []; seed = 987654;
+  segments = []; trackSections = []; coinSegs = []; seed = 987654;
   /* 1 · départ : très longue ligne droite, la grille a la place de s'élancer */
   addSection("depart", "depart", null, 45, 170, 30, 0, 0);
   /* 2 · premier virage rapide à droite, en montée douce */
@@ -1970,6 +3163,7 @@ function buildTrack() {
       offset: coinOffsets[(coinIdx + raceNumber) % coinOffsets.length],
       taken: false
     };
+    coinSegs.push(segIdx);
     coinIdx++;
   }
 }
@@ -2057,7 +3251,10 @@ var countdownT = 0, raceTime = 0, bannerT = 0;
    réelles quel que soit le framerate. */
 var countdownEndAt = 0, countdownPausedAt = 0, lastCountShown = 3;
 var countdownTimers = [];
-var raceNumber = 0, bestTime = 0, finalPosition = 0, halfway = false, lastPos = 2;
+var raceNumber = 0, finalPosition = 0, halfway = false, lastPos = 2;
+var bestTime = parseFloat(loadPref("bombogaz.best")) || 0;
+var bestEndurance = parseFloat(loadPref("bombogaz.bestEndurance")) || 0;
+var raceLaps = 1, lapShown = 1, newRecordThisRace = false;
 var lastOffroadBuzz = -1;
 var particles = [], exhaustT = 0;
 var input = { left: false, right: false, gas: false, brake: false };
@@ -2075,7 +3272,7 @@ var padPrevButtons = [];
    à côté de la voiture sans toucher ni à la vitesse, ni aux
    collisions, ni au classement. Réinitialisé à chaque course. */
 var stand = { active: false, born: 0, x: 0, y: 0, vx: 0, vy: 0,
-              flash: 0, particleT: 0 };
+              flash: 0, particleT: 0, lastFists: false, poseAt: 0 };
 var standSeq = [];        /* derniers appuis gauche/droite {dir, t} */
 var padStandDir = 0;      /* dernier sens franc du stick / de la croix */
 
@@ -2088,11 +3285,20 @@ function resetRace(stageOverride) {
   distance = 0; overtakes = 0;
   position = 0; speed = 0; raceTime = 0;
   playerX = 0;
-  halfway = false; lastPos = 2;
+  halfway = false; lastPos = 2; lapShown = 1; newRecordThisRace = false;
   raceCoins = 0; lastCoinSeg = -1; updateCoinHud();
+  replaySnaps = []; replayTimer = 0; takenCoins = [];
+  xpEarnedThisRace = 0;
+  levelAtRaceStart = levelInfo().level;
   stand.active = false; standSeq = []; padStandDir = 0;
+  trailRibbon = [];
   floaters = [];
   particles = []; buildTrack(); computeMinimap(); resetCars();
+  if (cup && !cup.entries)
+    cup.entries = [{ me: true, sprite: myColor },
+                     { me: false, sprite: cars[0].sprite },
+                     { me: false, sprite: cars[1].sprite }];
+  renderMenuInfo();   /* météo à jour pour cette map */
   lastSectionIdx = currentSectionIdx(Math.floor(PLAYER_Z / SEG_LEN) % segments.length);
   updateHud(true);
 }
@@ -2282,6 +3488,9 @@ function scheduleStep(step, t) {
   var bar = Math.floor(step / 16) % 8;
   var s16 = step % 16;
   var chord = CHORDS[bar % 4];
+  var tr = STAGE_TRANSPOSE[(stage - 1) % STAGE_TRANSPOSE.length] || 0;
+  var root = chord.root + tr;
+  var chordNotes = chord.notes.map(function (m) { return m + tr; });
   var section = bar < 2 ? "intro" : (bar < 4 ? "build" : "drop");
   var beat = s16 % 4 === 0;
   if (section !== "intro" || s16 === 0) {
@@ -2295,18 +3504,18 @@ function scheduleStep(step, t) {
   else if (section === "drop" && s16 % 2 === 1)
     playNoise(t, 0.03, "highpass", 9000, 0.055);                        /* hats fantômes du drop */
   if (section === "intro") {
-    if (s16 === 0) playChord(t, chord.notes, STEP_DUR * 16, 0.075, false);
-    if (s16 % 8 === 0) playBass(t, chord.root + 12, STEP_DUR * 6, 0.16);
+    if (s16 === 0) playChord(t, chordNotes, STEP_DUR * 16, 0.075, false);
+    if (s16 % 8 === 0) playBass(t, root + 12, STEP_DUR * 6, 0.16);
   } else if (section === "build") {
-    if (s16 === 0) playChord(t, chord.notes, STEP_DUR * 16, 0.09, false);
-    if (s16 % 2 === 0) playBass(t, chord.root + 12 + (s16 % 8 === 6 ? 12 : 0), STEP_DUR * 1.8, 0.2);
+    if (s16 === 0) playChord(t, chordNotes, STEP_DUR * 16, 0.09, false);
+    if (s16 % 2 === 0) playBass(t, root + 12 + (s16 % 8 === 6 ? 12 : 0), STEP_DUR * 1.8, 0.2);
     if (bar === 3 && s16 === 14) playNoise(t, 0.3, "highpass", 1200, 0.12);  /* souffle avant le drop */
   } else {
     /* drop : basse qui pompe en croches, accords en stabs, mélodie */
-    if (s16 % 2 === 0) playBass(t, chord.root + 12 + (s16 === 14 ? 10 : (s16 % 8 === 6 ? 12 : 0)), STEP_DUR * 1.85, 0.3);
-    if (s16 === 0 || s16 === 7 || s16 === 10) playChord(t, chord.notes, STEP_DUR * 3.4, 0.085, true);
+    if (s16 % 2 === 0) playBass(t, root + 12 + (s16 === 14 ? 10 : (s16 % 8 === 6 ? 12 : 0)), STEP_DUR * 1.85, 0.3);
+    if (s16 === 0 || s16 === 7 || s16 === 10) playChord(t, chordNotes, STEP_DUR * 3.4, 0.085, true);
     var note = LEAD[bar % 4][s16];
-    if (note) playLead(t, note);
+    if (note) playLead(t, note + tr);
   }
 }
 function startMusic() {
@@ -2377,7 +3586,7 @@ function spawnParticles(x, y, n, colors, spread, up, size, life) {
       color: colors[Math.floor(Math.random() * colors.length)]
     });
   }
-  if (particles.length > 260) particles.splice(0, particles.length - 260);
+  if (particles.length > 460) particles.splice(0, particles.length - 460);
 }
 /* Géométrie de la voiture du joueur à l'écran : son centre est exactement
    sur son point au sol projeté, donc elle est posée sur la route. */
@@ -2423,7 +3632,7 @@ function updateCars(dt) {
     var targetOffset = lerp(car.baseOffset, (curveNow > 0 ? -1 : 1) * 0.68, wide) +
       Math.sin(elapsed * 0.45 + car.phase) * 0.05 * (1 - wide);
     car.offset += (targetOffset - car.offset) * Math.min(1, dt * 1.6);
-    if (state === "race" && !car.finished && car.progress >= trackLength) {
+    if (state === "race" && !car.finished && car.progress >= trackLength * raceLaps) {
       car.finished = true; car.finishTime = raceTime;
       showBanner(T.finished(carDisplayName(car)));
       haptic([30, 40, 30], 0.2, 0.45, 120);
@@ -2470,6 +3679,7 @@ function collectCoins() {
     if (seg.coin && !seg.coin.taken &&
         Math.abs(playerX - seg.coin.offset) < 0.36) {
       seg.coin.taken = true;
+      takenCoins.push(s % segments.length);
       raceCoins++;
       if (!devMode) totalCoins++;
       saveEconomy();
@@ -2486,40 +3696,227 @@ function collectCoins() {
   lastCoinSeg = segIdx;
 }
 
-/* Traînée équipée : particules pixel émises derrière la voiture,
-   en course comme en aperçu au menu. Pool partagé avec les autres
-   particules (plafond 260) pour préserver les performances mobiles.
-   Purement visuelle : aucun effet sur la conduite. */
+/* Traînée équipée : un RUBAN continu de la largeur de la
+   carrosserie, émis à l'arrière de la voiture. Chaque point du
+   ruban vieillit en dérivant vers le bas de l'écran (derrière la
+   voiture) ; émis avec la direction du moment, le ruban se courbe
+   donc quand on tourne et suit la trajectoire. Plus on va vite,
+   plus il s'étire. En course, au menu, au compte à rebours et en
+   replay. Purement visuel : aucun effet sur la conduite.
+   ~80 points max, quelques polygones : performances préservées. */
 function spawnTrail(dt) {
-  if (!equippedTrail) return;
-  if (state !== "race" && state !== "countdown" && state !== "menu") return;
-  var trail = trailById(equippedTrail);
-  if (!trail) return;
+  var trail = equippedTrail ? trailById(equippedTrail) : null;
+  var active = trail && (state === "race" || state === "countdown" ||
+                         state === "menu" || state === "replay");
+  /* vieillissement + dérive des points existants */
+  for (var i = trailRibbon.length - 1; i >= 0; i--) {
+    var pt = trailRibbon[i];
+    pt.age += dt;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    if (pt.age >= pt.life) trailRibbon.splice(i, 1);
+  }
+  if (!active) { if (!trail) trailRibbon = []; return; }
   trailT -= dt;
-  var interval = state === "menu" ? 0.06 : 0.032;
+  var interval = state === "menu" ? 0.03 : 0.016;
+  var pg = playerGeom();
+  var scale = W / 480;
+  var speedPercent = clamp(speed / MAX_SPEED, 0, 1);
   while (trailT <= 0) {
     trailT += interval;
-    var pg = playerGeom();
-    for (var i = 0; i < 2; i++) {
-      particles.push({
-        x: pg.cx + (i ? 1 : -1) * pg.pw * 0.22 + (Math.random() - 0.5) * pg.pw * 0.14,
-        y: pg.cy + pg.ph * 0.54,
-        /* jaillissement latéral : même les traînées qui montent
-           (feu, fumée, bulles) restent visibles sur les côtés */
-        vx: (i ? 1 : -1) * (16 + Math.random() * 26) - steerVis * 30,
-        vy: trail.vy * (0.7 + Math.random() * 0.6) * (state === "menu" ? 0.45 : 1),
-        life: 0, maxLife: trail.life * (0.65 + Math.random() * 0.7),
-        size: trail.size * (0.7 + Math.random() * 0.8),
-        color: trail.colors[Math.floor(Math.random() * trail.colors.length)],
-        grav: trail.grav, shape: trail.shape, rot: Math.random() * 6.28
-      });
-    }
-    if (particles.length > 260) particles.splice(0, particles.length - 260);
+    trailRibbon.push({
+      /* tête du ruban collée à l'arrière de la carrosserie,
+         qui chasse à l'opposé du virage comme l'échappement */
+      x: pg.cx - steerVis * pg.pw * 0.06,
+      y: pg.cy + pg.ph * 0.40,
+      vx: -steerVis * 58 * scale,
+      vy: (state === "menu" ? 48 : 80 + 72 * speedPercent) * scale,
+      age: 0, life: trail.life * 0.66,
+      w: pg.pw * 0.96, seed: Math.random()
+    });
   }
+  if (trailRibbon.length > 110)
+    trailRibbon.splice(0, trailRibbon.length - 110);
+}
+
+/* #rrggbb + alpha -> rgba() pour les dégradés du ruban */
+function hexA(hex, alpha) {
+  var n = parseInt(hex.slice(1), 16);
+  return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," +
+         (n & 255) + "," + alpha + ")";
+}
+
+/* Dessin du ruban : halo doux, corps dégradé aux couleurs de la
+   traînée (bandes longitudinales pour l'arc-en-ciel), cœur plus
+   clair, motifs tamponnés (étoiles, bulles, feuilles, éclairs…)
+   et liserés latéraux. Alpha dégressif vers la queue : la route
+   reste lisible dessous. Dessiné avant la voiture. */
+function drawTrailRibbon() {
+  if (!equippedTrail || trailRibbon.length < 2) return;
+  var trail = trailById(equippedTrail);
+  if (!trail) return;
+  var scale = W / 480;
+  var pts = trailRibbon;               /* vieux -> récent */
+  var head = pts[pts.length - 1], tail = pts[0];
+  function widthAt(pt) {
+    var t = pt.age / pt.life;
+    var w = pt.w * (1 - 0.38 * t);
+    if (trail.id === "fire")           /* bords de flamme qui dansent */
+      w *= 1 + 0.10 * Math.sin(elapsed * 36 + pt.seed * 57);
+    return w;
+  }
+  /* polygone du ruban : offset/width en fractions de la largeur */
+  function ribbonPath(offsetFrac, widthFrac) {
+    ctx.beginPath();
+    for (var i = pts.length - 1; i >= 0; i--) {
+      var w = widthAt(pts[i]);
+      var x = pts[i].x + (offsetFrac - widthFrac / 2) * w;
+      if (i === pts.length - 1) ctx.moveTo(x, pts[i].y);
+      else ctx.lineTo(x, pts[i].y);
+    }
+    for (var j = 0; j < pts.length; j++) {
+      var w2 = widthAt(pts[j]);
+      ctx.lineTo(pts[j].x + (offsetFrac + widthFrac / 2) * w2, pts[j].y);
+    }
+    ctx.closePath();
+  }
+  function fadeGrad(colorStops) {
+    var g = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
+    for (var i = 0; i < colorStops.length; i++)
+      g.addColorStop(colorStops[i][0], colorStops[i][1]);
+    return g;
+  }
+  var cols = trail.colors;
+  /* halo extérieur doux */
+  ribbonPath(0, 1.14);
+  ctx.fillStyle = fadeGrad([[0, hexA(cols[0], 0.20)], [1, hexA(cols[0], 0)]]);
+  ctx.fill();
+  if (trail.id === "rainbow") {
+    /* six bandes longitudinales, une par couleur */
+    for (var b = 0; b < cols.length; b++) {
+      ribbonPath(-0.5 + (b + 0.5) / cols.length, 1 / cols.length + 0.012);
+      ctx.fillStyle = fadeGrad([[0, hexA(cols[b], 0.52)],
+                                [0.7, hexA(cols[b], 0.34)],
+                                [1, hexA(cols[b], 0)]]);
+      ctx.fill();
+    }
+  } else {
+    /* corps : dégradé des couleurs, tête vive -> queue transparente.
+       Feu : tête jaune-blanc, queue rouge (ordre inversé). */
+    var order = trail.id === "fire" ? cols.slice().reverse() : cols;
+    var stops = [];
+    for (var c = 0; c < order.length; c++) {
+      var f = order.length === 1 ? 0 : c / (order.length - 1);
+      stops.push([f * 0.85, hexA(order[c], 0.50 - 0.30 * f)]);
+    }
+    stops.push([1, hexA(order[order.length - 1], 0)]);
+    ribbonPath(0, 1);
+    ctx.fillStyle = fadeGrad(stops);
+    ctx.fill();
+    /* cœur plus clair et plus étroit */
+    var coreCol = trail.id === "fire" ? "#fff3b0" : cols[cols.length - 1];
+    ribbonPath(0, 0.46);
+    ctx.fillStyle = fadeGrad([[0, hexA(coreCol, 0.40)],
+                              [0.75, hexA(coreCol, 0.16)],
+                              [1, hexA(coreCol, 0)]]);
+    ctx.fill();
+    /* liserés latéraux pour un bord net */
+    [-0.5, 0.5].forEach(function (side) {
+      ctx.beginPath();
+      for (var i = pts.length - 1; i >= 0; i--) {
+        var x = pts[i].x + side * widthAt(pts[i]);
+        if (i === pts.length - 1) ctx.moveTo(x, pts[i].y);
+        else ctx.lineTo(x, pts[i].y);
+      }
+      ctx.strokeStyle = hexA(cols[0], 0.35);
+      ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+      ctx.stroke();
+    });
+  }
+  /* éclairs : zigzag électrique le long du centre du ruban */
+  if (trail.id === "lightning") {
+    [[4.6, "rgba(125,249,255,0.35)"], [2.2, "rgba(255,249,176,0.9)"]]
+    .forEach(function (pass) {
+      ctx.beginPath();
+      for (var i = pts.length - 1; i >= 0; i -= 2) {
+        var zig = (i % 4 === 0 ? -1 : 1) * widthAt(pts[i]) * 0.17 *
+                  (0.5 + pts[i].seed);
+        if (i >= pts.length - 2) ctx.moveTo(pts[i].x + zig, pts[i].y);
+        else ctx.lineTo(pts[i].x + zig, pts[i].y);
+      }
+      ctx.strokeStyle = pass[1];
+      ctx.lineWidth = pass[0] * scale;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    });
+  }
+  /* motifs tamponnés dans le ruban, déterministes par point */
+  for (var m = pts.length - 3; m >= 0; m -= 2) {
+    var p = pts[m], t = p.age / p.life;
+    if (t > 0.92) continue;
+    var alpha = (1 - t) * 0.9;
+    var sz = trail.size * scale * (0.75 + t * 0.95);
+    var mx = p.x + Math.sin(p.seed * 79) * widthAt(p) * 0.30;
+    var col = cols[Math.floor(p.seed * cols.length) % cols.length];
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = col;
+    ctx.strokeStyle = col;
+    if (trail.shape === "star") {
+      ctx.fillRect(mx - sz / 2, p.y - 1, sz, 2);
+      ctx.fillRect(mx - 1, p.y - sz / 2, 2, sz);
+    } else if (trail.shape === "bubble") {
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(mx, p.y, sz / 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillRect(mx - sz * 0.22, p.y - sz * 0.3, 1.6, 1.6);
+    } else if (trail.shape === "leaf") {
+      ctx.save(); ctx.translate(mx, p.y);
+      ctx.rotate(p.seed * 6.28 + p.age * 3.5);
+      ctx.beginPath(); ctx.ellipse(0, 0, sz / 2, sz / 4, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.restore();
+    } else if (trail.shape === "bolt") {
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(mx + 2, p.y - sz / 2); ctx.lineTo(mx - 2, p.y);
+      ctx.lineTo(mx + 1, p.y); ctx.lineTo(mx - 2, p.y + sz / 2);
+      ctx.stroke();
+    } else if (trail.shape === "heart") {
+      ctx.beginPath();
+      ctx.moveTo(mx, p.y + sz * 0.42);
+      ctx.bezierCurveTo(mx - sz * 0.75, p.y - sz * 0.05,
+                        mx - sz * 0.38, p.y - sz * 0.62, mx, p.y - sz * 0.18);
+      ctx.bezierCurveTo(mx + sz * 0.38, p.y - sz * 0.62,
+                        mx + sz * 0.75, p.y - sz * 0.05, mx, p.y + sz * 0.42);
+      ctx.fill();
+    } else if (trail.shape === "note") {
+      ctx.beginPath();
+      ctx.ellipse(mx - sz * 0.16, p.y + sz * 0.3, sz * 0.3, sz * 0.22, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(mx + sz * 0.08, p.y - sz * 0.55, Math.max(1.4, sz * 0.14), sz * 0.85);
+      ctx.beginPath();
+      ctx.moveTo(mx + sz * 0.08, p.y - sz * 0.55);
+      ctx.lineTo(mx + sz * 0.52, p.y - sz * 0.38);
+      ctx.lineTo(mx + sz * 0.52, p.y - sz * 0.12);
+      ctx.lineTo(mx + sz * 0.08, p.y - sz * 0.3);
+      ctx.closePath(); ctx.fill();
+    } else if (trail.shape === "confetti") {
+      ctx.save(); ctx.translate(mx, p.y);
+      ctx.rotate(p.seed * 6.28 + p.age * 5);
+      ctx.fillRect(-sz / 2, -sz / 5, sz, sz * 0.4);
+      ctx.restore();
+    } else if (trail.id === "fire") {
+      /* braises rondes dans les flammes */
+      ctx.beginPath(); ctx.arc(mx, p.y, sz * 0.30, 0, Math.PI * 2); ctx.fill();
+    } else if (trail.id !== "rainbow") {
+      ctx.beginPath(); ctx.arc(mx, p.y, sz * 0.34, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 function update(dt) {
   elapsed += dt;
+  if (state === "replay") { updateReplay(dt); return; }
   var playerSegment = findSegment(position + PLAYER_Z);
   var speedPercent = speed / MAX_SPEED;
   var dx = dt * 2.6 * Math.max(speedPercent, 0.35);   /* direction douce mais réactive à pleine vitesse */
@@ -2652,6 +4049,16 @@ function update(dt) {
     spawnParticles(rearX - pge.pw * 0.22, rearY, 1, ["rgba(220,225,235,0.85)", "rgba(170,180,200,0.7)"], 12, -14, 3, 0.5);
     spawnParticles(rearX + pge.pw * 0.22, rearY, 1, ["rgba(220,225,235,0.85)", "rgba(170,180,200,0.7)"], 12, -14, 3, 0.5);
   }
+  /* fumée de dérapage : braquage franc à haute vitesse en virage */
+  if (state === "race" && Math.abs(steerVis) > 0.65 &&
+      speed > MAX_SPEED * 0.55 &&
+      Math.abs(playerSegment.curve) > 2.2 &&
+      Math.random() < 1 - Math.pow(0.25, dt * 60)) {
+    var pgSmoke = playerGeom();
+    spawnParticles(pgSmoke.cx - steerVis * pgSmoke.pw * 0.3,
+      pgSmoke.cy + pgSmoke.ph * 0.42, 2,
+      ["rgba(220,225,235,0.8)", "rgba(180,190,205,0.7)"], 30, 8, 4.2, 0.7);
+  }
   /* particules + textes flottants */
   for (var p = particles.length - 1; p >= 0; p--) {
     var pt = particles[p]; pt.life += dt;
@@ -2679,7 +4086,20 @@ function update(dt) {
     raceTime += dt;
     distance += dt * speed;
     collectCoins();
-    if (!halfway && distance >= trackLength / 2) {
+    if (raceLaps === 2 && lapShown === 1 && distance >= trackLength) {
+      lapShown = 2;
+      /* les pièces reviennent pour le 2e tour */
+      for (var ci = 0; ci < coinSegs.length; ci++) {
+        var cseg = segments[coinSegs[ci]];
+        if (cseg && cseg.coin) cseg.coin.taken = false;
+      }
+      takenCoins = [];
+      showBanner(T.lapBanner);
+      tone(880, 0.14, "square", 0.12);
+      tone(1174, 0.2, "square", 0.12, 0.12);
+      haptic([30, 40, 60], 0.25, 0.5, 140);
+    }
+    if (!halfway && distance >= trackLength * raceLaps / 2) {
       halfway = true;
       showBanner(T.halfway + " · " + racePosition() + "/3");
       haptic([24, 40, 24], 0.2, 0.45, 110);
@@ -2696,8 +4116,9 @@ function update(dt) {
     var pos = racePosition();
     if (raceTime > 1.5 && pos > lastPos) haptic([14, 45, 14], 0.1, 0.3, 80);
     if (raceTime > 1.5) lastPos = pos;
+    recordReplay(dt);   /* les 5 dernières secondes, pour le replay */
     /* un tour complet et la partie se termine */
-    if (distance >= trackLength) finishRace();
+    if (distance >= trackLength * raceLaps) finishRace();
     updateHud(false);
   }
   if (bannerT > 0) {
@@ -2996,6 +4417,148 @@ function renderSky(pal) {
     /* promontoire qui ferme la baie */
     ridge(nearOff + 520, hz * 0.46, base + 2, pal.mNear, 0.013,
           mixHex(pal.mNear, pal.sky[2], 0.4));
+  } else if (pal.horizon === "volcano") {
+    /* crêtes sombres + grand volcan en éruption, fumée qui monte */
+    ridge(farOff, hz * 0.5, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, pal.sky[2], 0.45));
+    var vx = wrapX(0.62 - hillOffset * 0.8, 1) * (W + 260) - 130;
+    var vTop = base - hz * 0.98, vHalf = 92 * u * (W / 480), vCrater = 17 * u * (W / 480);
+    ctx.fillStyle = pal.mNear;
+    ctx.beginPath();
+    ctx.moveTo(vx - vHalf, base + 2); ctx.lineTo(vx - vCrater, vTop);
+    ctx.lineTo(vx + vCrater, vTop); ctx.lineTo(vx + vHalf, base + 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = mixHex(pal.mNear, pal.sky[2], 0.35);
+    ctx.beginPath();
+    ctx.moveTo(vx, vTop); ctx.lineTo(vx + vCrater, vTop);
+    ctx.lineTo(vx + vHalf, base + 2); ctx.lineTo(vx + vHalf * 0.25, base + 2);
+    ctx.closePath(); ctx.fill();
+    /* cratère en fusion qui pulse + coulées de lave */
+    var pulse = 0.75 + 0.25 * Math.sin(elapsed * 3.2);
+    ctx.globalAlpha = 0.35 * pulse; ctx.fillStyle = "#ff7b39";
+    ctx.beginPath(); ctx.ellipse(vx, vTop, vCrater * 1.9, 7 * u, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = "#ffd76e";
+    ctx.beginPath(); ctx.ellipse(vx, vTop, vCrater, 3.4 * u, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ff5722"; ctx.lineWidth = Math.max(1.4, 2.4 * u);
+    for (i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(vx + i * vCrater * 0.7, vTop + 2);
+      ctx.lineTo(vx + i * vHalf * 0.42, base - hz * 0.3);
+      ctx.lineTo(vx + i * vHalf * 0.55, base + 1);
+      ctx.stroke();
+    }
+    /* panache de fumée */
+    for (i = 0; i < 6; i++) {
+      var ph = (elapsed * 0.14 + i / 6) % 1;
+      ctx.globalAlpha = 0.34 * (1 - ph);
+      ctx.fillStyle = "#8a7a82";
+      ctx.beginPath();
+      ctx.arc(vx + ph * 26 * u + Math.sin(elapsed + i * 2) * 3 * u,
+              vTop - 4 * u - ph * hz * 0.55, (5 + ph * 13) * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ridge(nearOff + 300, hz * 0.3, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, pal.sky[2], 0.3));
+  } else if (pal.horizon === "rainbow") {
+    /* arc-en-ciel géant derrière les collines violettes */
+    var rainbowCols = ["#ff5964", "#ff9a3d", "#ffd76e", "#37e08b", "#2b9ee8", "#8b46e8"];
+    ctx.lineWidth = Math.max(2, 4.2 * u);
+    for (i = 0; i < rainbowCols.length; i++) {
+      ctx.strokeStyle = rainbowCols[i];
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, base + 10 * u, hz * (1.45 - i * 0.11), Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ridge(farOff, hz * 0.42, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, pal.sky[2], 0.45));
+    ridge(nearOff + 300, hz * 0.28, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, pal.sky[2], 0.35));
+  } else if (pal.horizon === "planet") {
+    /* planète géante à anneaux + crêtes lunaires */
+    var plX = wrapX(0.78 - skyOffset * 0.5, 1) * (W + 160) - 80;
+    var plY = hz * 0.42, plR = hz * 0.34;
+    ctx.strokeStyle = "rgba(199,154,255,0.75)";
+    ctx.lineWidth = Math.max(1.6, 2.6 * u);
+    ctx.beginPath(); ctx.ellipse(plX, plY, plR * 1.75, plR * 0.42, -0.18, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#8b6ee8";
+    ctx.beginPath(); ctx.arc(plX, plY, plR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#a88af2";
+    ctx.beginPath(); ctx.ellipse(plX - plR * 0.2, plY - plR * 0.25, plR * 0.75, plR * 0.3, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6b4fc4";
+    ctx.beginPath(); ctx.ellipse(plX + plR * 0.25, plY + plR * 0.35, plR * 0.6, plR * 0.24, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(224,194,255,0.9)";
+    ctx.beginPath(); ctx.ellipse(plX, plY, plR * 1.75, plR * 0.42, -0.18, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ridge(farOff, hz * 0.4, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, pal.sky[2], 0.4));
+    ridge(nearOff + 300, hz * 0.26, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, pal.sky[2], 0.3));
+  } else if (pal.horizon === "castle") {
+    /* tours du château en deux plans, fenêtres dorées */
+    skyline(farOff + 90, base, hz * 0.72, pal.mFar, 7777, u, true);
+    skyline(nearOff + 380, base + 2, hz * 0.5, pal.mNear, 8888, u, true);
+    treeLine(hillOffset * W * 1.7, base + 3, mixHex(pal.mNear, "#0c2a1a", 0.5), u);
+  } else if (pal.horizon === "candy") {
+    /* collines roses + sucettes géantes à l'horizon */
+    ridge(farOff, hz * 0.5, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, "#ffffff", 0.35));
+    var lolSpacing = Math.max(46, Math.round(64 * u * (W / 480)));
+    var lolStart = Math.floor((hillOffset * W * 1.15) / lolSpacing);
+    for (i = lolStart; i < lolStart + W / lolSpacing + 2; i++) {
+      var lx = Math.round(i * lolSpacing - hillOffset * W * 1.15);
+      var lh = (16 + hash01(i * 3) * 12) * u;
+      ctx.fillStyle = "#f5f5f5";
+      ctx.fillRect(lx - 1, base - lh, 2.5 * u, lh);
+      ctx.fillStyle = i % 2 ? "#ff5d9e" : "#7df9ff";
+      ctx.beginPath(); ctx.arc(lx, base - lh - 6 * u, 7 * u, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(lx, base - lh - 6 * u, 3.6 * u, 0, Math.PI * 2); ctx.fill();
+    }
+    ridge(nearOff + 300, hz * 0.24, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, "#ffffff", 0.25));
+  } else if (pal.horizon === "sakura") {
+    /* collines douces + lisière rose */
+    ridge(farOff, hz * 0.55, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, "#ffffff", 0.4));
+    ridge(nearOff + 300, hz * 0.34, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, "#ffb7d5", 0.4));
+    treeLine(hillOffset * W * 1.7, base + 3, mixHex(pal.mNear, "#ff8fbf", 0.45), u);
+  } else if (pal.horizon === "cave") {
+    /* voûte de la grotte : stalactites + cristaux lumineux au sol */
+    ridge(farOff, hz * 0.45, base, pal.mFar, 0.011,
+          mixHex(pal.mFar, "#7df9ff", 0.3));
+    var stSpacing = Math.max(22, Math.round(34 * u * (W / 480)));
+    var stStart = Math.floor((hillOffset * W * 0.8) / stSpacing);
+    ctx.fillStyle = pal.mNear;
+    for (i = stStart; i < stStart + W / stSpacing + 2; i++) {
+      var stx = Math.round(i * stSpacing - hillOffset * W * 0.8);
+      var sth = (8 + hash01(i * 5) * 16) * u, stw = (7 + hash01(i * 7) * 7) * u;
+      ctx.beginPath();
+      ctx.moveTo(stx - stw / 2, 0); ctx.lineTo(stx + stw / 2, 0);
+      ctx.lineTo(stx, sth); ctx.closePath(); ctx.fill();
+    }
+    var crSpacing = Math.max(34, Math.round(52 * u * (W / 480)));
+    var crStart = Math.floor((hillOffset * W * 1.3) / crSpacing);
+    for (i = crStart; i < crStart + W / crSpacing + 2; i++) {
+      var crx = Math.round(i * crSpacing - hillOffset * W * 1.3);
+      var crh = (12 + hash01(i * 11) * 14) * u;
+      ctx.fillStyle = i % 2 ? "#8b46e8" : "#2b9ee8";
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(elapsed * 2 + i * 1.7);
+      ctx.beginPath();
+      ctx.moveTo(crx - 5 * u, base + 2); ctx.lineTo(crx, base - crh);
+      ctx.lineTo(crx + 5 * u, base + 2); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ridge(nearOff + 300, hz * 0.22, base + 2, pal.mNear, 0.02,
+          mixHex(pal.mNear, "#8b46e8", 0.35));
+  } else if (pal.horizon === "peaks") {
+    /* sommets enneigés en deux plans + lisière de sapins */
+    ridge(farOff, hz * 0.88, base, pal.mFar, 0.008, "#ffffff");
+    ridge(nearOff + 300, hz * 0.55, base + 2, pal.mNear, 0.016,
+          mixHex("#ffffff", pal.mNear, 0.25));
+    treeLine(hillOffset * W * 1.7, base + 3, mixHex(pal.mNear, "#0c2a3a", 0.55), u);
   } else {  /* campagne : collines en deux plans + lisière d'arbres */
     ridge(farOff, hz * 0.58, base, pal.mFar, 0.011,
           mixHex(pal.mFar, pal.sky[2], 0.5));
@@ -3161,117 +4724,263 @@ function drawMenacing(cx, cy, pw, ph) {
    rapides (clavier ←→ ou Q/D, boutons tactiles, croix/stick de
    manette) fait apparaître un Stand original inspiré de Star
    Platinum : silhouette humanoïde musclée violet/bleu électrique,
-   cheveux flottants, diadème et épaulières dorés, étoile sur la
-   poitrine. Il plane derrière/à côté de la voiture jusqu'à la fin
-   de la course, bras croisés, poings levés par moments, avec aura,
-   particules et « ゴゴゴ » occasionnels. Aucun avantage : vitesse,
+   longue crinière ondulée animée (8 phases, comme la queue
+   spectrale), diadème et épaulières dorés à gemme cyan, étoile
+   d'or sur le sternum, musculature dessinée. Il plane derrière/à
+   côté de la voiture jusqu'à la fin de la course, bras croisés
+   classe, poings levés par moments, aura de flammes violettes et
+   cyan, particules montantes, ombre au sol et « ゴゴゴ » pendant
+   les poses poings levés. Uniquement avec la voiture Bizarre ★
+   équipée : tout autre skin/couleur, la séquence ne fait rien.
+   Aucun avantage : vitesse,
    collisions et classement sont inchangés, et le secret n'est
    annoncé nulle part dans l'aide.
    ============================================================ */
-function standSprite(fists) {
-  return makeSprite(76, 108, function (g) {
-    var skin = "#7d63d8", skinL = "#b7a6f5", skinD = "#4c3296", ink = "#170b36";
-    var hair = "#2c1c63", hairL = "#553d9e";
-    var gold = "#f2c14e", goldL = "#ffe08a", goldD = "#a8740f";
-    function poly(pts, col) {
+function standSprite(fists, phase) {
+  return makeSprite(96, 136, function (g) {
+    var skin = "#7560d4", skinL = "#a58ef2", skinHi = "#cdbfff",
+        skinD = "#4a339b", skinDeep = "#32206e", ink = "#150a33";
+    var hair = "#28165e", hairD = "#180b40", hairL = "#4f37a6", hairHi = "#7d63e0";
+    var gold = "#f2c14e", goldL = "#ffe9a3", goldD = "#b57f14", bronze = "#7a5205";
+    var cyan = "#7df9ff";
+    var s = Math.sin(phase * Math.PI * 2), c = Math.cos(phase * Math.PI * 2);
+    function poly(pts, col, line) {
       g.fillStyle = col; g.beginPath(); g.moveTo(pts[0], pts[1]);
       for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
       g.closePath(); g.fill();
+      if (line) { g.strokeStyle = line; g.lineWidth = 2; g.lineJoin = "round"; g.stroke(); }
     }
     function limb(x1, y1, x2, y2, w, col) {
       g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round";
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
-    function ell(cx, cy, rx, ry, col) {
+    function olimb(x1, y1, x2, y2, w, col) { limb(x1, y1, x2, y2, w + 3, ink); limb(x1, y1, x2, y2, w, col); }
+    function ell(cx, cy, rx, ry, col, line) {
       g.fillStyle = col; g.beginPath();
       g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      if (line) { g.strokeStyle = line; g.lineWidth = 2; g.stroke(); }
     }
-    /* cheveux flottants, en mèches ondulées derrière les épaules */
-    ell(38, 15, 17, 14, hair);
-    poly([25, 7, 14, 18, 17, 36, 10, 52, 20, 45, 20, 61, 27, 43, 26, 22], hair);
-    poly([51, 7, 62, 18, 59, 36, 66, 52, 56, 45, 56, 61, 49, 43, 50, 22], hair);
-    limb(24, 11, 19, 40, 3, hairL); limb(52, 11, 57, 40, 3, hairL);
-    limb(31, 5, 27, 20, 3, hairL); limb(45, 5, 49, 20, 3, hairL);
-    /* jambes qui se dissolvent en queue spectrale : il plane, sans pieds */
-    poly([27, 77, 36, 77, 35, 93, 31, 104, 27, 93], skinD);
-    poly([40, 77, 49, 77, 49, 93, 45, 104, 41, 93], skinD);
-    limb(31, 81, 30, 93, 4, skin); limb(45, 81, 46, 93, 4, skin);
-    poly([34, 83, 42, 83, 38, 108], "rgba(125,99,216,0.5)");
-    /* bras : deltoïdes énormes, biceps selon la pose */
-    ell(15, 42, 10, 12, skin); ell(61, 42, 10, 12, skin);
-    ell(13, 38, 6, 7, skinL); ell(63, 38, 6, 7, skinL);
-    if (fists) {
-      limb(15, 47, 8, 58, 11, skinD); limb(15, 47, 8, 58, 8, skin);
-      limb(61, 47, 68, 58, 11, skinD); limb(61, 47, 68, 58, 8, skin);
-    } else {
-      limb(14, 48, 17, 65, 11, skinD); limb(14, 48, 17, 65, 8, skin);
-      limb(62, 48, 59, 65, 11, skinD); limb(62, 48, 59, 65, 8, skin);
+    function arc(cx, cy, r, a0, a1, w, col) {
+      g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round";
+      g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
     }
-    /* torse : trapèzes, pectoraux, abdominaux, taille fine */
-    poly([30, 29, 46, 29, 53, 38, 23, 38], skinD);
-    poly([23, 36, 53, 36, 48, 62, 44, 78, 32, 78, 28, 62], skin);
-    poly([23, 36, 29, 40, 30, 76, 32, 78, 28, 62], skinD);
-    poly([53, 36, 47, 40, 46, 76, 44, 78, 48, 62], skinD);
-    ell(31, 45, 8, 5, "#9378e0"); ell(45, 45, 8, 5, "#9378e0");
-    limb(25, 50, 36, 51, 2, skinD); limb(51, 50, 40, 51, 2, skinD);
-    px(g, 37, 41, 2, 22, skinD);
-    [54, 60, 66].forEach(function (y) {
-      px(g, 32, y, 5, 2, skinD); px(g, 40, y, 5, 2, skinD);
+    /* mèche ondulée : ruban quadratique, pointe effilée */
+    function strand(x0, y0, cx, cy, x1, y1, w, col) {
+      g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round";
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
+      var dx = x1 - cx, dy = y1 - cy, m = Math.hypot(dx, dy) || 1;
+      poly([x1 - dy / m * w * 0.42, y1 + dx / m * w * 0.42,
+            x1 + dy / m * w * 0.42, y1 - dx / m * w * 0.42,
+            x1 + dx / m * w * 1.15, y1 + dy / m * w * 1.15], col);
+    }
+    function sparkle(x, y, r, col) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x, y - r); g.lineTo(x + r * 0.28, y - r * 0.28); g.lineTo(x + r, y);
+      g.lineTo(x + r * 0.28, y + r * 0.28); g.lineTo(x, y + r);
+      g.lineTo(x - r * 0.28, y + r * 0.28); g.lineTo(x - r, y);
+      g.lineTo(x - r * 0.28, y - r * 0.28); g.closePath(); g.fill();
+    }
+
+    /* ---- cheveux arrière : longue crinière ondulée, pointes qui
+       balancent avec la phase ---- */
+    ell(48, 27, 18.5, 20, hair);
+    strand(37, 12, 21, 30, 16 + s * 2, 56, 12, hair);
+    strand(59, 12, 75, 30, 80 - s * 2, 56, 12, hair);
+    strand(33, 20, 15, 46, 13 + s * 3, 78, 11, hair);
+    strand(63, 20, 81, 46, 83 - s * 3, 78, 11, hair);
+    strand(36, 30, 21, 60, 23 + c * 3, 94, 10, hair);
+    strand(60, 30, 75, 60, 73 - c * 3, 94, 10, hair);
+    strand(41, 34, 30, 64, 31 + s * 2.5, 88, 8, hairD);
+    strand(55, 34, 66, 64, 65 - s * 2.5, 88, 8, hairD);
+    /* reflets dans la crinière */
+    strand(35, 15, 23, 32, 19 + s * 2, 52, 3, hairL);
+    strand(61, 15, 73, 32, 77 - s * 2, 52, 3, hairL);
+    strand(32, 24, 18, 48, 16 + s * 3, 73, 3, hairL);
+    strand(64, 24, 78, 48, 80 - s * 3, 73, 3, hairL);
+    strand(37, 36, 25, 62, 26 + c * 3, 88, 2.5, hairHi);
+    strand(59, 36, 71, 62, 70 - c * 3, 88, 2.5, hairHi);
+    /* liseré cyan sur les bords extérieurs */
+    strand(31, 18, 14, 44, 11 + s * 3, 74, 1.6, "rgba(125,249,255,0.35)");
+    strand(65, 18, 82, 44, 85 - s * 3, 74, 1.6, "rgba(125,249,255,0.35)");
+
+    /* ---- queue spectrale : voiles translucides qui ondulent ---- */
+    strand(43, 104, 40 + s * 2, 120, 41 + s * 4, 131, 8, "rgba(117,96,212,0.55)");
+    strand(53, 104, 56 - s * 2, 120, 55 - s * 4, 131, 8, "rgba(117,96,212,0.55)");
+    strand(48, 106, 48 + c * 2, 122, 48 + c * 4, 134, 7, "rgba(165,142,242,0.6)");
+    strand(48, 108, 48 + c * 2, 122, 48 + c * 4, 132, 3, "rgba(125,249,255,0.65)");
+
+    /* ---- cuisses qui se dissolvent ---- */
+    poly([35, 97, 46, 97, 45, 115, 40, 123, 34, 113], skinD, ink);
+    poly([50, 97, 61, 97, 62, 113, 56, 123, 51, 115], skinD, ink);
+    limb(39, 101, 39, 112, 4.5, skin); limb(57, 101, 57, 112, 4.5, skin);
+    limb(44, 100, 43, 113, 2, skinDeep); limb(52, 100, 53, 113, 2, skinDeep);
+
+    /* ---- bras : deltoïdes + biceps ---- */
+    var elbL = fists ? [11, 81] : [15, 84], elbR = fists ? [85, 81] : [81, 84];
+    olimb(17, 60, elbL[0], elbL[1], 12, skin);
+    olimb(79, 60, elbR[0], elbR[1], 12, skin);
+    limb(14, 63, elbL[0] - 2, elbL[1] - 4, 4, skinL);
+    limb(82, 63, elbR[0] + 2, elbR[1] - 4, 4, skinL);
+    ell(17, 54, 11.5, 13, skin, ink); ell(79, 54, 11.5, 13, skin, ink);
+    ell(13.5, 48, 6, 7, skinL); ell(82.5, 48, 6, 7, skinL);
+    arc(19, 56, 8.5, 0.5, 2.2, 2, skinD); arc(77, 56, 8.5, 0.9, 2.6, 2, skinD);
+    ell(elbL[0], elbL[1], 6, 6, skin, ink);
+    ell(elbR[0], elbR[1], 6, 6, skin, ink);
+
+    /* ---- torse : trapèzes, pectoraux, abdominaux ---- */
+    poly([37, 39, 59, 39, 70, 50, 26, 50], skinD);
+    poly([25, 47, 71, 47, 65, 78, 58, 97, 38, 97, 31, 78], skin, ink);
+    poly([25, 47, 32, 52, 35, 95, 38, 97, 31, 78], skinD);
+    poly([71, 47, 64, 52, 61, 95, 58, 97, 65, 78], skinD);
+    poly([42, 49, 54, 49, 52, 95, 44, 95], "rgba(205,191,255,0.30)");
+    ell(37, 61, 10.5, 7.5, "#8668dd"); ell(59, 61, 10.5, 7.5, "#8668dd");
+    ell(36, 58, 6, 4, skinL); ell(60, 58, 6, 4, skinL);
+    arc(37, 60, 10, 0.25, 2.6, 2.5, skinD); arc(59, 60, 10, 0.55, 2.9, 2.5, skinD);
+    limb(48, 51, 48, 70, 2, skinD);
+    /* étoile d'or sur le sternum, halo discret */
+    ell(48, 59, 9.5, 9.5, "rgba(255,215,110,0.32)");
+    goldStar(g, 48, 59, 7);
+    sparkle(53.5, 53.5, 2.6, "rgba(255,255,255,0.9)");
+    /* abdominaux dessinés + obliques + dentelés */
+    limb(48, 72, 48, 94, 2, skinD);
+    [76, 83, 90].forEach(function (y) {
+      limb(40, y, 46, y, 2, skinD); limb(50, y, 56, y, 2, skinD);
+      limb(40, y - 2.5, 46, y - 2.5, 1.6, skinL); limb(50, y - 2.5, 56, y - 2.5, 1.6, skinL);
     });
-    goldStar(g, 38, 49, 5);            /* étoile sur la poitrine */
-    /* avant-bras croisés sur le ventre (pose par défaut) */
+    limb(33, 72, 39, 94, 2.5, skinD); limb(63, 72, 57, 94, 2.5, skinD);
+    [67, 72].forEach(function (y) {
+      limb(31, y, 35, y + 2, 2, skinD); limb(65, y, 61, y + 2, 2, skinD);
+    });
+
+    /* ---- ceinture d'or et pagne ---- */
+    px(g, 36, 94, 24, 7, goldD); px(g, 36, 94, 24, 2.5, goldL);
+    [41, 55].forEach(function (x) { px(g, x, 94, 1.6, 7, bronze); });
+    poly([33, 99, 40, 100, 42, 112, 34, 108], "#241254", ink);
+    poly([63, 99, 56, 100, 54, 112, 62, 108], "#241254", ink);
+    poly([40, 100, 56, 100, 53, 116, 48, 121, 43, 116], "#2e1a6b", ink);
+    limb(43.5, 114, 48, 119, 2, gold); limb(52.5, 114, 48, 119, 2, gold);
+    limb(48, 102, 48, 114, 1.6, "#4f37a6");
+    ell(48, 97.5, 4.2, 4.2, goldL, bronze);
+    goldStar(g, 48, 97.5, 3);
+    ell(48, 106, 2, 2.6, cyan);
+
+    /* mèches frontales encadrant le visage (sous les épaulières) */
+    strand(35, 17, 28, 34, 28 + s * 1.5, 54, 6.5, hair);
+    strand(61, 17, 68, 34, 68 - s * 1.5, 54, 6.5, hair);
+    strand(35, 20, 30, 36, 30 + s * 1.5, 50, 2.2, hairHi);
+    strand(61, 20, 66, 36, 66 - s * 1.5, 50, 2.2, hairHi);
+
+    /* ---- épaulières dorées à plaques, gemme cyan ---- */
+    [[1, 0], [-1, 96]].forEach(function (m) {
+      var d = m[0], o = m[1];
+      function X(x) { return o + d * x; }
+      poly([X(5), 56, X(7), 45, X(17), 40, X(28), 45, X(29), 56, X(21), 61, X(10), 61], gold, bronze);
+      poly([X(8), 52, X(11), 45, X(18), 42.5, X(26), 46, X(20), 52, X(12), 53], goldL);
+      arc(X(17), 52, 11, d > 0 ? 0.35 : Math.PI - 2.15, d > 0 ? 2.15 : Math.PI - 0.35, 2, goldD);
+      limb(X(8), 58.5, X(25), 58.5, 2, goldD);
+      ell(X(17), 51, 3.2, 3.2, cyan, bronze);
+      px(g, X(15.6), 48.8, 1.8, 1.8, "#ffffff");
+      [[10, 58], [24, 57]].forEach(function (p) { ell(X(p[0]), p[1], 1.3, 1.3, bronze); });
+    });
+
+    /* ---- avant-bras : croisés classe, ou poings levés en garde ---- */
     if (!fists) {
-      limb(17, 65, 51, 55, 10, skinD); limb(17, 65, 51, 55, 7, "#6346b8");
-      limb(59, 65, 25, 60, 10, skinD); limb(59, 65, 25, 60, 7, skin);
-      ell(53, 54, 6, 6, skin); ell(23, 60, 6, 6, skinL);
-      px(g, 50, 52, 6, 2, "#6346b8"); px(g, 20, 58, 6, 2, "#6346b8");
+      /* anneaux d'or aux biceps */
+      limb(9.5, 73, 21.5, 73, 4, gold); limb(9.5, 71.8, 21.5, 71.8, 1.6, goldL);
+      limb(74.5, 73, 86.5, 73, 4, gold); limb(74.5, 71.8, 86.5, 71.8, 1.6, goldL);
+      /* avant-bras arrière (sa gauche) vers le biceps droit */
+      olimb(81, 84, 22, 70, 10, "#5f45b8");
+      limb(78, 81, 27, 68.5, 3.5, skinL);
+      /* avant-bras avant, plus clair, par-dessus */
+      olimb(15, 84, 74, 66, 10, skin);
+      limb(20, 81, 69, 64.5, 3.5, skinHi);
+      limb(32, 80, 46, 76.5, 1.6, skinD); limb(52, 72.5, 64, 69.5, 1.6, skinD); /* veine */
+      /* mains agrippant les biceps opposés, doigts dessinés */
+      ell(76, 64, 6.5, 6, skinL, ink); ell(20, 68, 6.5, 6, skinL, ink);
+      [72.5, 76, 79.5].forEach(function (x) { limb(x, 59.5, x - 0.8, 66, 1.8, skinD); });
+      [16.5, 20, 23.5].forEach(function (x) { limb(x, 63.5, x + 0.8, 70, 1.8, skinDeep); });
+      ell(70.5, 69, 3.2, 2.6, skinL, ink); ell(25.5, 73, 3.2, 2.6, skin, ink); /* pouces */
+    } else {
+      [[1, 0], [-1, 96]].forEach(function (m) {
+        var d = m[0], o = m[1];
+        function X(x) { return o + d * x; }
+        olimb(X(11), 81, X(13), 63, 11.5, skin);
+        limb(X(9), 78, X(10.5), 65, 3.5, skinL);
+        ell(X(13), 53, 8, 9, skin, ink);                            /* poing */
+        [8, 13, 18].forEach(function (x) { ell(X(x), 46.5, 3.2, 3.4, skinL); });
+        arc(X(13), 53, 7.6, Math.PI * 1.05, Math.PI * 1.95, 2, ink);
+        [10.5, 15.5].forEach(function (x) { limb(X(x), 50, X(x), 56, 1.8, skinD); });
+        limb(X(7.5), 57.5, X(18.5), 57.5, 1.8, skinD);
+        ell(X(19), 58, 3.4, 4.2, skinL, ink);                       /* pouce */
+        ell(X(10), 51, 2.8, 3.8, "rgba(255,255,255,0.4)");
+        limb(X(6.8), 65, X(19.2), 65, 4.5, gold);                   /* bracelet */
+        limb(X(6.8), 63.8, X(19.2), 63.8, 1.6, goldL);
+      });
     }
-    /* épaulières dorées à gemme cyan */
-    poly([5, 39, 15, 31, 25, 36, 23, 45, 9, 47], gold);
-    poly([71, 39, 61, 31, 51, 36, 53, 45, 67, 47], gold);
-    poly([8, 38, 15, 33, 22, 37, 12, 42], goldL);
-    poly([68, 38, 61, 33, 54, 37, 64, 42], goldL);
-    ell(15, 39, 3, 3, "#7df9ff"); ell(61, 39, 3, 3, "#7df9ff");
-    /* poings levés en garde, dessinés après les épaulières pour
-       rester visibles, à hauteur de la tête */
-    if (fists) {
-      limb(8, 58, 10, 38, 10, skinD); limb(8, 58, 10, 38, 7, skin);
-      limb(68, 58, 66, 38, 10, skinD); limb(68, 58, 66, 38, 7, skin);
-      ell(10, 31, 7, 8, skinL); ell(66, 31, 7, 8, skinL);
-      px(g, 7, 29, 6, 2, "#6346b8"); px(g, 63, 29, 6, 2, "#6346b8");
-      px(g, 7, 33, 6, 2, "#6346b8"); px(g, 63, 33, 6, 2, "#6346b8");
-    }
-    /* ceinture dorée et pagne sombre à liseré or */
-    px(g, 29, 75, 18, 6, goldD); px(g, 29, 75, 18, 2, goldL);
-    poly([32, 81, 44, 81, 42, 95, 38, 99, 34, 95], "#2a1a63");
-    limb(34, 94, 38, 98, 2, gold); limb(42, 94, 38, 98, 2, gold);
-    ell(38, 78, 3, 3, "#7df9ff");
-    /* tête : mâchoire carrée, regard cyan sous des sourcils froncés */
-    px(g, 34, 26, 8, 7, skinD);                       /* cou */
-    ell(28, 20, 3, 5, skinD); ell(48, 20, 3, 5, skinD);
-    poly([29, 12, 47, 12, 46, 25, 41, 32, 35, 32, 30, 25], skin);
-    ell(33, 19, 4, 6, skinL);
-    poly([30, 25, 35, 32, 41, 32, 46, 25, 44, 29, 38, 30, 32, 29], skinD);
-    poly([26, 14, 30, 4, 38, 2, 46, 4, 50, 14, 44, 9, 38, 11, 32, 9], hair);
-    px(g, 28, 11, 20, 5, gold); px(g, 28, 11, 20, 2, goldL);   /* diadème */
-    poly([28, 11, 24, 8, 25, 15, 28, 16], goldD);
-    poly([48, 11, 52, 8, 51, 15, 48, 16], goldD);
-    goldStar(g, 38, 13, 3.6);
-    limb(30, 18, 36, 20, 2, ink); limb(46, 18, 40, 20, 2, ink);
-    px(g, 31, 20, 5, 2, "#aef4ff"); px(g, 41, 20, 5, 2, "#aef4ff");
-    px(g, 37, 22, 2, 4, skinD);
-    px(g, 35, 28, 6, 2, ink);
+
+    /* ---- tête : mâchoire carrée, regard cyan ---- */
+    px(g, 43, 35, 10, 9, skinD);                                    /* cou */
+    limb(43, 40, 53, 40, 2.5, skinDeep);
+    ell(35.5, 28, 3, 5, skinD, ink); ell(60.5, 28, 3, 5, skinD, ink);
+    poly([36, 15, 60, 15, 59, 31, 53, 42, 43, 42, 37, 31], skin, ink);
+    poly([54, 18, 59, 31, 53, 42, 50, 42, 53, 28], "rgba(74,51,155,0.45)");
+    ell(42, 27, 3.6, 5.5, "rgba(205,191,255,0.75)");
+    limb(38.5, 33, 43, 39, 1.8, skinD); limb(57.5, 33, 53, 39, 1.8, skinD); /* mâchoire */
+    limb(38.5, 24.5, 46, 26.5, 2.6, ink); limb(57.5, 24.5, 50, 26.5, 2.6, ink); /* sourcils */
+    px(g, 39, 27.5, 7, 2.6, cyan); px(g, 50, 27.5, 7, 2.6, cyan);
+    px(g, 41.5, 27.5, 2.4, 1.6, "#ffffff"); px(g, 52, 27.5, 2.4, 1.6, "#ffffff");
+    limb(40, 31.5, 45, 31.5, 1.4, skinD); limb(51, 31.5, 56, 31.5, 1.4, skinD);
+    limb(48, 28.5, 47, 34, 2, skinD); px(g, 45.8, 34.8, 4.4, 1.6, skinD); /* nez */
+    limb(43.5, 38, 52.5, 38, 2.2, ink);                              /* bouche grave */
+    limb(43.5, 38, 42.5, 36.8, 2, ink); limb(52.5, 38, 53.5, 36.8, 2, ink);
+    px(g, 46, 39.6, 4, 1.2, skinL);
+
+    /* ---- chevelure frontale ---- */
+    poly([34, 19, 37, 6, 48, 3.5, 59, 6, 62, 19, 55, 11.5, 48, 13.5, 41, 11.5], hair, ink);
+    strand(41, 7, 38, 11, 37, 16, 2.4, hairL);
+    strand(55, 7, 58, 11, 59, 16, 2.4, hairL);
+    strand(48, 5, 46, 9, 45, 12.5, 2.2, hairHi);
+
+    /* ---- diadème doré à ailes et étoile ---- */
+    poly([37, 15, 30, 11, 32, 19, 37, 20], goldD, bronze);
+    poly([59, 15, 66, 11, 64, 19, 59, 20], goldD, bronze);
+    limb(35, 15, 31.5, 12, 1.6, bronze); limb(61, 15, 64.5, 12, 1.6, bronze);
+    poly([36, 14.5, 60, 14.5, 59, 21, 37, 21], gold, bronze);
+    px(g, 37, 15.5, 22, 2, goldL); px(g, 37, 19.4, 22, 1.4, goldD);
+    ell(40.5, 17.8, 1.7, 1.7, cyan); ell(55.5, 17.8, 1.7, 1.7, cyan);
+    goldStar(g, 48, 17.8, 4.6);
+    sparkle(52.5, 13.5, 2.2, "rgba(255,255,255,0.9)");
+
+    /* étincelles autour de la crinière et de la queue */
+    sparkle(10 + c * 2, 66, 2.6, "rgba(125,249,255,0.8)");
+    sparkle(86 - c * 2, 60, 2.2, "rgba(255,215,110,0.85)");
+    sparkle(34 + s * 3, 124, 2.2, "rgba(165,142,242,0.9)");
+    sparkle(62 - s * 3, 120, 1.8, "rgba(125,249,255,0.8)");
   });
 }
-var STAND_FRAMES = [standSprite(false), standSprite(true)];
+/* 8 phases d'animation (crinière + queue spectrale) x 2 poses */
+var STAND_FRAMES = [[], []];
+(function () {
+  for (var i = 0; i < 8; i++) {
+    STAND_FRAMES[0].push(standSprite(false, i / 8));
+    STAND_FRAMES[1].push(standSprite(true, i / 8));
+  }
+})();
 
 /* Un appui franc gauche (-1) ou droite (+1), quelle que soit
    l'entrée. Quatre alternances gauche-droite-gauche-droite, chacune
    à moins de 0,6 s de la précédente et le tout en 1,5 s : trop
    délibéré pour arriver par accident en pilotage normal, où l'on
    tient la direction au lieu de la tapoter en rythme. */
+/* Le Stand ne répond qu'à la voiture Bizarre ★ (couleur équipée,
+   aucun skin par-dessus) : avec tout autre skin/couleur, la
+   séquence ne déclenche rien. Règle secrète, non annoncée. */
+function bizarreEquipped() {
+  return !equippedSkin && myColor === BIZARRE_IDX;
+}
 function noteSteerPress(dir) {
-  if (state !== "race" || stand.active) return;
+  if (state !== "race" || stand.active || !bizarreEquipped()) return;
   var now = performance.now();
   var last = standSeq[standSeq.length - 1];
   if (last && last.dir === dir) { last.t = now; return; }
@@ -3285,13 +4994,14 @@ function noteSteerPress(dir) {
   }
 }
 function summonStand() {
-  if (stand.active) return;
+  if (stand.active || !bizarreEquipped()) return;
   var pg = playerGeom();
   stand.active = true; stand.born = elapsed;
   stand.x = pg.cx + pg.pw * 1.06; stand.y = pg.cy - pg.ph * 0.55;
   stand.vx = 0; stand.vy = 0; stand.flash = 1; stand.particleT = 0;
+  stand.lastFists = true; stand.poseAt = elapsed;
   standSeq = [];
-  spawnParticles(stand.x, stand.y, 26,
+  spawnParticles(stand.x, stand.y, 36,
     ["#b7a6f5", "#7d63d8", "#7df9ff", "#ffd76e"], 150, 90, 3.2, 0.8);
   tone(98, 0.35, "sawtooth", 0.09);
   tone(587, 0.16, "square", 0.06, 0.05);
@@ -3312,10 +5022,19 @@ function updateStand(dt) {
   stand.flash = Math.max(0, stand.flash - dt * 2.2);
   stand.particleT -= dt;
   if (stand.particleT <= 0) {
-    stand.particleT = 0.085;
-    spawnParticles(stand.x + (Math.random() - 0.5) * pg.pw * 0.9,
-      stand.y + pg.ph * (0.45 + Math.random() * 0.45), 1,
-      ["#b7a6f5", "#7df9ff", "#ffd76e"], 26, 52, 3, 0.75);
+    stand.particleT = 0.055;
+    var side = Math.random() < 0.5 ? -1 : 1;
+    var cols = ["#b7a6f5", "#7df9ff", "#ffd76e", "#8668dd"];
+    particles.push({
+      x: stand.x + side * pg.pw * (0.40 + Math.random() * 0.28),
+      y: stand.y + pg.ph * (0.55 + Math.random() * 0.55),
+      vx: side * (4 + Math.random() * 12), vy: -(36 + Math.random() * 44),
+      grav: -18, life: 0, maxLife: 0.65 + Math.random() * 0.55,
+      size: 2.2 + Math.random() * 2.6,
+      color: cols[Math.floor(Math.random() * cols.length)],
+      shape: Math.random() < 0.45 ? "star" : "circle"
+    });
+    if (particles.length > 460) particles.splice(0, particles.length - 460);
   }
 }
 function drawStand(pw, ph) {
@@ -3323,33 +5042,84 @@ function drawStand(pw, ph) {
   var age = elapsed - stand.born;
   var t = clamp(age / 0.38, 0, 1);
   var pop = 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
-  var h = ph * 1.95 * (0.6 + 0.4 * pop), w = h * 76 / 108;
-  var x = stand.x, y = stand.y;
-  /* ombre violette au sol, sous la queue spectrale */
-  ctx.fillStyle = "rgba(20,8,50,0.35)";
+  /* poings levés à l'apparition, puis brièvement toutes les 5 s */
+  var fists = age < 0.9 || ((age - 0.9) % 5) > 4;
+  if (fists !== stand.lastFists) { stand.lastFists = fists; stand.poseAt = elapsed; }
+  var posePop = 1 + 0.055 * Math.exp(-(elapsed - stand.poseAt) * 7);
+  var hover = Math.sin(elapsed * 2.1);
+  var breathe = 1 + Math.sin(elapsed * 2.6) * 0.012;
+  var h = ph * 2.08 * (0.6 + 0.4 * pop) * posePop * breathe, w = h * 96 / 136;
+  var x = stand.x, y = stand.y + Math.sin(elapsed * 2.1 + 0.6) * ph * 0.02;
+  /* ombre violette au sol : elle rétrécit et pâlit quand il monte */
+  var shY = y + h * 0.545, shR = w * 0.52 * (1 - hover * 0.09);
+  var shGrad = ctx.createRadialGradient(x, shY, 0, x, shY, shR);
+  shGrad.addColorStop(0, "rgba(18,7,48," + (0.44 - hover * 0.08) * t + ")");
+  shGrad.addColorStop(0.65, "rgba(40,18,92," + (0.26 - hover * 0.05) * t + ")");
+  shGrad.addColorStop(1, "rgba(40,18,92,0)");
+  ctx.fillStyle = shGrad;
   ctx.beginPath();
-  ctx.ellipse(x, y + h * 0.52, w * 0.42, ph * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, shY, shR, ph * 0.15 * (1 - hover * 0.09), 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(clamp(stand.vx * 0.0012, -0.14, 0.14) +
-             Math.sin(elapsed * 1.7) * 0.02);
-  /* aura électrique : couches translucides qui respirent et vacillent */
-  var flick = 1 + Math.sin(elapsed * 11) * 0.04 + Math.sin(elapsed * 23) * 0.03;
-  var aura = ["rgba(109,46,166,0.30)", "rgba(125,99,216,0.34)",
-              "rgba(125,249,255,0.20)"];
-  for (var i = 0; i < aura.length; i++) {
-    ctx.fillStyle = aura[i];
+             Math.sin(elapsed * 1.7) * 0.025);
+  ctx.globalAlpha = t;
+  /* halo radial violet derrière la silhouette */
+  var halo = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 1.05);
+  halo.addColorStop(0, "rgba(150,120,255,0.40)");
+  halo.addColorStop(0.6, "rgba(109,46,166,0.20)");
+  halo.addColorStop(1, "rgba(109,46,166,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(0, 0, w * 1.05, 0, Math.PI * 2); ctx.fill();
+  /* langues de flamme de l'aura, violettes puis cyan, qui dansent */
+  for (var layer = 0; layer < 2; layer++) {
+    ctx.fillStyle = layer ? "rgba(125,249,255,0.18)" : "rgba(125,80,230,0.28)";
+    var shrink = layer ? 0.78 : 1;
+    for (var i = 0; i < 11; i++) {
+      var a = Math.PI * (0.08 + i * 0.084);
+      var bx = Math.cos(a) * w * 0.46, by = -Math.sin(a) * h * 0.44;
+      var len = h * (0.15 + 0.06 * Math.sin(elapsed * 9 + i * 2.3 + layer * 1.7)) * shrink;
+      var tx = bx + Math.cos(a) * len * 0.55 + Math.sin(elapsed * 7 + i) * w * 0.02;
+      var ty = by - Math.abs(Math.sin(a)) * len - len * 0.35;
+      var pnx = -Math.sin(a), pny = -Math.cos(a), hw = w * 0.085 * shrink;
+      ctx.beginPath();
+      ctx.moveTo(bx + pnx * hw, by + pny * hw);
+      ctx.quadraticCurveTo(bx + pnx * hw * 0.4, by + pny * hw * 0.4 - len * 0.4, tx, ty);
+      ctx.quadraticCurveTo(bx - pnx * hw * 0.4, by - pny * hw * 0.4 - len * 0.4, bx - pnx * hw, by - pny * hw);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  /* couches d'aura translucides qui respirent */
+  var flick = 1 + Math.sin(elapsed * 11) * 0.03 + Math.sin(elapsed * 23) * 0.02;
+  var aura = [["rgba(109,46,166,0.20)", 0.60, 0.54],
+              ["rgba(125,99,216,0.22)", 0.52, 0.48],
+              ["rgba(125,249,255,0.12)", 0.44, 0.42]];
+  for (var k = 0; k < aura.length; k++) {
+    ctx.fillStyle = aura[k][0];
     ctx.beginPath();
-    ctx.ellipse(0, 0, w * (0.64 - i * 0.11) * flick,
-                h * (0.54 - i * 0.07) * flick, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.02, w * aura[k][1] * flick,
+                h * aura[k][2] * flick, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  /* poings levés à l'apparition, puis brièvement toutes les 5 s */
-  var fists = age < 0.9 || ((age - 0.9) % 5) > 4;
-  ctx.globalAlpha = 0.9 * t;
-  ctx.drawImage(STAND_FRAMES[fists ? 1 : 0], -w / 2, -h / 2, w, h);
-  ctx.globalAlpha = 1;
+  /* le sprite : phase de crinière/queue à 5 images/s */
+  var frame = STAND_FRAMES[fists ? 1 : 0][Math.floor(age * 5) % 8];
+  ctx.globalAlpha = 0.94 * t;
+  ctx.drawImage(frame, -w / 2, -h / 2, w, h);
+  ctx.globalAlpha = t;
+  /* étincelles en orbite autour de lui */
+  for (var j = 0; j < 6; j++) {
+    var oa = elapsed * 1.9 + j * Math.PI / 3;
+    var ox = Math.cos(oa) * w * 0.60, oy = Math.sin(oa) * h * 0.47 - h * 0.02;
+    var orad = pw * 0.055 * (0.7 + 0.45 * (0.5 + 0.5 * Math.sin(elapsed * 5 + j * 2)));
+    ctx.fillStyle = j % 2 ? "rgba(255,215,110,0.9)" : "rgba(125,249,255,0.9)";
+    ctx.beginPath();
+    ctx.moveTo(ox, oy - orad); ctx.lineTo(ox + orad * 0.28, oy - orad * 0.28);
+    ctx.lineTo(ox + orad, oy); ctx.lineTo(ox + orad * 0.28, oy + orad * 0.28);
+    ctx.lineTo(ox, oy + orad); ctx.lineTo(ox - orad * 0.28, oy + orad * 0.28);
+    ctx.lineTo(ox - orad, oy); ctx.lineTo(ox - orad * 0.28, oy - orad * 0.28);
+    ctx.closePath(); ctx.fill();
+  }
   /* flash d'apparition : halo et anneau qui s'étendent */
   if (stand.flash > 0) {
     var fr = pw * (1.7 - stand.flash * 0.9);
@@ -3363,20 +5133,28 @@ function drawStand(pw, ph) {
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(0, 0, fr * 0.82, 0, Math.PI * 2); ctx.stroke();
   }
-  /* « ゴゴゴ » pendant les poses poings levés */
+  /* « ゴゴゴ » menaçants pendant les poses poings levés */
   if (fists) {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var spots = [[-0.68, -0.44], [0.68, -0.32]];
-    for (var j = 0; j < spots.length; j++) {
-      var size = pw * 0.34 * (1 + Math.sin(elapsed * 3.4 + j * 2) * 0.07);
+    var spots = [[-0.74, -0.47, 0.37, -0.09], [0.74, -0.35, 0.31, 0.07],
+                 [-0.70, 0.06, 0.27, -0.05]];
+    for (var m = 0; m < spots.length; m++) {
+      var pulse = Math.sin(elapsed * 3.4 + m * 2.1);
+      var size = pw * spots[m][2] * (1 + pulse * 0.08);
+      ctx.save();
+      ctx.translate(spots[m][0] * w, spots[m][1] * h);
+      ctx.rotate(spots[m][3]);
+      ctx.globalAlpha = t * (0.78 + 0.22 * pulse);
       ctx.font = "700 " + Math.round(size) + "px " + FONT_STACK;
-      ctx.lineWidth = Math.max(2, size * 0.14);
-      ctx.strokeStyle = "rgba(255,255,255,0.92)";
-      ctx.strokeText("ゴ", spots[j][0] * w, spots[j][1] * h);
+      ctx.lineWidth = Math.max(2, size * 0.15);
+      ctx.strokeStyle = "rgba(255,255,255,0.94)";
+      ctx.strokeText("ゴ", 0, 0);
       ctx.fillStyle = "#3b1470";
-      ctx.fillText("ゴ", spots[j][0] * w, spots[j][1] * h);
+      ctx.fillText("ゴ", 0, 0);
+      ctx.restore();
     }
   }
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 
@@ -3405,6 +5183,116 @@ function drawCoin(x, y, w, h, groundY, clipY, phase) {
               Math.max(1, ry * 0.16), -0.6, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+
+/* Météo de la map : pluie, neige, brouillard ou ciel dégagé.
+   Purement visuelle, aucun effet sur la conduite ni la vitesse.
+   Particules déterministes (hash01 + elapsed) : aucun état à
+   synchroniser, et le replay les rejoue naturellement. */
+var reducedMotion = !!(window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function renderWeather(pal) {
+  var w = pal.weather || "clear";
+  var t = elapsed * (reducedMotion ? 0.25 : 1), i, x, y;
+  if (w === "rain") {
+    ctx.strokeStyle = "rgba(168,220,255,0.55)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (i = 0; i < 90; i++) {
+      x = wrapX(hash01(i * 3 + 1) * (W + 80) + t * 70, W + 80) - 40;
+      y = wrapX(hash01(i * 7 + 2) * H + t * (300 + hash01(i) * 140), H);
+      ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 11);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(168,220,255,0.35)";
+    for (i = 0; i < 24; i++) {
+      x = hash01(i * 11 + 5) * W;
+      y = H * 0.72 + hash01(i * 13 + 6) * H * 0.26;
+      var ph = (t * 2.2 + hash01(i * 17)) % 1;
+      ctx.globalAlpha = 0.35 * (1 - ph);
+      ctx.beginPath(); ctx.ellipse(x, y, 2 + ph * 7, 1 + ph * 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (w === "snow") {
+    ctx.fillStyle = "#ffffff";
+    for (i = 0; i < 85; i++) {
+      x = hash01(i * 3 + 11) * W + Math.sin(t * 0.9 + i * 1.7) * 9;
+      y = wrapX(hash01(i * 7 + 12) * H + t * (20 + hash01(i + 40) * 26), H);
+      var r = 1.2 + hash01(i + 80) * 2.1;
+      ctx.globalAlpha = 0.55 + hash01(i + 120) * 0.45;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (w === "fog") {
+    for (i = 0; i < 7; i++) {
+      y = H * (0.16 + i * 0.12);
+      x = W / 2 + Math.sin(t * 0.14 + i * 2.1) * W * 0.16;
+      ctx.fillStyle = "rgba(205,220,255," + (0.085 + i * 0.02) + ")";
+      ctx.beginPath();
+      ctx.ellipse(x, y, W * 0.62, H * 0.055, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(W - x, y + H * 0.05, W * 0.5, H * 0.045, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (w === "embers") {
+    /* braises qui montent en tourbillonnant + cendres grises */
+    for (i = 0; i < 70; i++) {
+      x = hash01(i * 3 + 31) * W + Math.sin(t * 1.6 + i * 2.3) * 14;
+      y = H - wrapX(hash01(i * 7 + 32) * H + t * (26 + hash01(i + 60) * 44), H);
+      var er = 1 + hash01(i + 90) * 2.2;
+      ctx.globalAlpha = 0.35 + 0.6 * Math.abs(Math.sin(t * 2.4 + i * 1.7));
+      ctx.fillStyle = i % 3 ? "#ff7b39" : "#ffd76e";
+      ctx.beginPath(); ctx.arc(x, y, er, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#9a8a92";
+    for (i = 0; i < 26; i++) {
+      x = hash01(i * 11 + 41) * W + Math.sin(t * 0.7 + i) * 8;
+      y = wrapX(hash01(i * 13 + 42) * H + t * (12 + hash01(i + 20) * 16), H);
+      ctx.globalAlpha = 0.3;
+      ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (w === "petals") {
+    /* pétales roses qui tombent en tourbillonnant */
+    for (i = 0; i < 55; i++) {
+      x = hash01(i * 3 + 51) * W + Math.sin(t * 1.1 + i * 2.1) * 16;
+      y = wrapX(hash01(i * 7 + 52) * H + t * (16 + hash01(i + 30) * 20), H);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * 1.6 + i);
+      ctx.globalAlpha = 0.55 + hash01(i + 70) * 0.45;
+      ctx.fillStyle = i % 3 ? "#ffb7d5" : "#ff8fbf";
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  } else if (w === "sparkle") {
+    /* étincelles dorées et cyan qui scintillent */
+    for (i = 0; i < 60; i++) {
+      x = hash01(i * 3 + 61) * W + Math.sin(t * 0.8 + i * 1.9) * 7;
+      y = wrapX(hash01(i * 7 + 62) * H + t * (9 + hash01(i + 40) * 13), H);
+      var tw2 = Math.abs(Math.sin(t * 2.6 + i * 2.3));
+      var sr = (1.6 + hash01(i + 90) * 2.6) * tw2;
+      if (sr < 0.4) continue;
+      ctx.globalAlpha = 0.3 + 0.7 * tw2;
+      ctx.fillStyle = i % 3 ? "#ffd76e" : "#7df9ff";
+      ctx.beginPath();
+      ctx.moveTo(x, y - sr * 1.9); ctx.lineTo(x + sr * 0.55, y - sr * 0.55);
+      ctx.lineTo(x + sr * 1.9, y); ctx.lineTo(x + sr * 0.55, y + sr * 0.55);
+      ctx.lineTo(x, y + sr * 1.9); ctx.lineTo(x - sr * 0.55, y + sr * 0.55);
+      ctx.lineTo(x - sr * 1.9, y); ctx.lineTo(x - sr * 0.55, y - sr * 0.55);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {   /* ciel dégagé : pollen doré qui dérive dans la lumière */
+    ctx.fillStyle = "#ffd76e";
+    for (i = 0; i < 26; i++) {
+      x = wrapX(hash01(i * 3 + 21) * W + t * (7 + hash01(i) * 9), W);
+      y = hash01(i * 7 + 22) * H * 0.8 + Math.sin(t * 0.7 + i * 2.3) * 6;
+      ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t * 1.3 + i));
+      ctx.fillRect(x, y, 2.4, 2.4);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 function render() {
@@ -3526,12 +5414,15 @@ function render() {
     }
   }
 
-  /* particules (carrés par défaut ; formes des traînées ensuite) */
+  /* ruban de traînée, sur la route derrière la voiture */
+  drawTrailRibbon();
+
+  /* particules (carrés par défaut ; formes ensuite) */
   for (var p = 0; p < particles.length; p++) {
     var pt = particles[p];
-    ctx.globalAlpha = 1 - pt.life / pt.maxLife;
+    ctx.globalAlpha = clamp(1.18 - pt.life / pt.maxLife, 0, 1);
     ctx.fillStyle = pt.color;
-    var s = pt.size * (1 + pt.life * 1.6);
+    var s = pt.size * (1 + Math.min(pt.life, 1.1) * 0.85);
     if (pt.shape === "circle") {
       ctx.beginPath(); ctx.arc(pt.x, pt.y, s / 2, 0, Math.PI * 2); ctx.fill();
     } else if (pt.shape === "bubble") {
@@ -3601,9 +5492,27 @@ function render() {
   ctx.drawImage(PLAYER_FRAMES[frame], -pw / 2, -ph / 2, pw, ph);
   ctx.restore();
   drawStand(pw, ph);   /* Stand secret, s'il a été invoqué */
-  if (!equippedSkin && myColor === BIZARRE_IDX && (state === "menu" || state === "countdown"))
+  if (bizarreEquipped() && (state === "menu" || state === "countdown"))
     drawMenacing(carCx, carCy, pw, ph);
   if (pal.tint) { ctx.fillStyle = pal.tint; ctx.fillRect(0, 0, W, H); }
+  renderWeather(pal);   /* pluie / neige / brouillard / ciel dégagé */
+  /* lignes de vitesse sur les bords, à pleine vitesse seulement */
+  if (state === "race" && speedPercent > 0.86 && !reducedMotion) {
+    var lineAlpha = (speedPercent - 0.86) / 0.14 * 0.4;
+    ctx.strokeStyle = "rgba(255,255,255," + lineAlpha.toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1.2, 2 * H / 270);
+    ctx.beginPath();
+    for (var li2 = 0; li2 < 14; li2++) {
+      var side2 = li2 % 2 ? 1 : -1;
+      var ly = hash01(li2 * 7 + Math.floor(elapsed * 9)) * H;
+      var lx = side2 < 0 ? hash01(li2 * 3) * W * 0.16
+                         : W - hash01(li2 * 3) * W * 0.16;
+      var llen = (26 + hash01(li2 * 11) * 46) * W / 480;
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + side2 * llen, ly);
+    }
+    ctx.stroke();
+  }
 
   /* textes flottants */
   ctx.textAlign = "center";
@@ -3652,23 +5561,98 @@ function renderFinalTexts() {
     return (idx + 1) + ". <span style='color:" + e.color + "'>●</span> " +
       (e.me ? "<span class='me'>" + e.name + "</span>" : e.name) + " " + detail;
   });
-  document.getElementById("finalStats").innerHTML =
-    lines.join("<br>") + "<br>" +
-    T.best + " <span class='gold'>" + formatTime(bestTime) + "</span><br>" +
+  var html = lines.join("<br>") + "<br>" +
+    T.best + " <span class='gold'>" +
+      formatTime(raceLaps === 2 ? bestEndurance : bestTime) + "</span>" +
+      (newRecordThisRace ? " <span class='gold'>" + T.newRecord + "</span>" : "") +
+      "<br>" +
     "<span class='gold'>" + T.coinsCollected(raceCoins) + "</span> · " +
     T.coinsTotal(coinDisplay());
-  document.getElementById("btnRestart").textContent = T.raceAgain;
+  if (lastRewards) {
+    var li = levelInfo();
+    html += "<br><span class='xpLine'>" + T.xpEarned(lastRewards.xp) + "</span> · " +
+      T.level(li.level, li.title) +
+      (lastRewards.levelUp ? "<br><span class='gold'>" +
+        T.levelUp(li.level, li.title) + "</span>" : "") +
+      "<div class='xpBar'><div class='xpFill' style='width:" +
+        Math.round(li.frac * 100) + "%'></div></div>";
+  }
+  if (lastRewards && lastRewards.enduranceBonus)
+    html += "<br><span class='gold'>" +
+      T.enduranceBonus(lastRewards.enduranceBonus) + "</span>";
+  if (lastRewards && lastRewards.newTrophies)
+    lastRewards.newTrophies.forEach(function (name) {
+      html += "<br><span class='gold'>" + T.newTrophy(escHtml(name)) + "</span>";
+    });
+  if (cup && cup.entries) {
+    var order = [0, 1, 2].sort(function (a, b) {
+      return cup.points[b] - cup.points[a] || a - b;
+    });
+    var medals = ["🥇", "🥈", "🥉"];
+    html += "<br><span class='gold'>" +
+      (cup.done ? T.cupPodium(cupName(cup.cupIdx))
+                : T.cupStandings(cupName(cup.cupIdx), cup.idx + 1, cupMaps().length)) + "</span>";
+    for (var k = 0; k < 3; k++) {
+      var e = cup.entries[order[k]];
+      html += "<br>" + medals[k] + " <span style='color:" + cupEntryColor(e) +
+        "'>●</span> " + (e.me ? "<span class='me'>" + cupEntryName(e) + "</span>"
+                               : cupEntryName(e)) +
+        " · " + T.points(cup.points[order[k]]);
+    }
+    if (cup.done && cup.bonus)
+      html += "<br><span class='gold'>" + T.cupBonus(cup.bonus) + "</span>";
+  }
+  document.getElementById("finalStats").innerHTML = html;
+  document.getElementById("btnReplay").textContent = T.replay;
+  document.getElementById("btnNext").textContent = cup && !cup.done
+    ? T.nextRace(cup.idx + 2,
+                 T.maps[String(cupMaps()[cup.idx + 1])],
+                 cupMaps().length) : "";
+  document.getElementById("btnRestart").textContent =
+    cup && cup.done ? T.cupAgain(cupName(cup.cupIdx)) : T.raceAgain;
   document.getElementById("btnToMenu").textContent = T.menu;
   document.getElementById("overHint").innerHTML = T.overHint;
+  refreshOverBtns();
 }
 function finishRace() {
+  if (state !== "race") return;
   state = "over";
   stand.active = false; standSeq = [];   /* le Stand s'efface à l'arrivée */
   finalPosition = racePosition();
-  raceNumber++;
-  if (!bestTime || raceTime < bestTime) bestTime = raceTime;
+  /* replay : on fige les 5 dernières secondes + l'état d'arrivée */
+  replayFinal = makeSnap();
+  replayData = replaySnaps.slice();
+  if (!replayData.length ||
+      replayFinal.t - replayData[replayData.length - 1].t > 0.01)
+    replayData.push(replayFinal);
+  applyRaceRewards();   /* XP, points de coupe */
+  /* en coupe, les couleurs des bots restent les mêmes
+     d'une course à l'autre ; la rotation reprend après le podium */
+  if (!cup || cup.done) raceNumber++;
+  /* record persisté, séparé pour le classique et l'endurance */
+  if (raceLaps === 2) {
+    newRecordThisRace = !bestEndurance || raceTime < bestEndurance;
+    if (newRecordThisRace) {
+      bestEndurance = raceTime;
+      savePref("bombogaz.bestEndurance", String(bestEndurance));
+    }
+  } else {
+    newRecordThisRace = !bestTime || raceTime < bestTime;
+    if (newRecordThisRace) {
+      bestTime = raceTime;
+      savePref("bombogaz.best", String(bestTime));
+    }
+  }
+  if (lastRewards) lastRewards.newTrophies = recordRaceStats();
+  /* pluie de confettis en cas de victoire */
+  if (finalPosition === 1) {
+    var confettiCols = ["#ff2e88", "#ffd76e", "#37e08b", "#2b6fe8", "#ff7b39", "#ffffff"];
+    spawnParticles(W / 2, H * 0.22, 90, confettiCols, 300, 170, 4, 1.7);
+    if (cup && cup.done && cup.rank === 1)
+      spawnParticles(W / 2, H * 0.12, 90, confettiCols, 380, 200, 4.5, 2);
+  }
   renderFinalTexts();
-  setOverSel(0);   /* « Rejouer » sélectionné par défaut */
+  setOverSel(1);   /* « Course suivante / Rejouer » sélectionné par défaut */
   document.getElementById("overOverlay").classList.remove("hidden");
   if (finalPosition === 1) {
     haptic([70, 45, 70, 45, 170], 0.4, 0.8, 320);
@@ -3684,6 +5668,12 @@ var rankCache = "";
 function escHtml(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function updateHud(force) {
   setText("timeVal", formatTime(raceTime));
+  /* en coupe, la progression remplace la météo (place dans le panneau) */
+  setText("weatherVal", cup && state !== "menu"
+    ? T.cupsList[cup.cupIdx].icon + " " + (cup.idx + 1) + "/" + cupMaps().length +
+      " · " + weatherLabel().split(" ")[0]
+    : weatherLabel() +
+      (raceLaps > 1 && state !== "menu" ? " · 🔁 " + lapShown + "/" + raceLaps : ""));
   setText("posVal", state === "menu" ? "—/3" :
     (state === "over" ? finalPosition : racePosition()) + "/3");
   /* classement en direct avec pseudos (bots étiquetés 🤖) */
@@ -3696,7 +5686,8 @@ function updateHud(force) {
       "<span class='dotc' style='background:" + e.color + "'></span>" + escHtml(e.name) + "</div>";
   }).join("");
   if (html !== rankCache) { rankCache = html; document.getElementById("rankPanel").innerHTML = html; }
-  var inRace = state === "race" || state === "countdown" || state === "over" || state === "pause";
+  var inRace = state === "race" || state === "countdown" || state === "over" ||
+               state === "pause" || state === "replay";
   document.getElementById("rankPanel").style.display = inRace ? "block" : "none";
 }
 /* Mini-map : le tracé du circuit, la ligne de départ en damier, les
@@ -3915,14 +5906,55 @@ function setShopMsg(text, bad) {
   el.classList.toggle("bad", !!bad);
 }
 function trailPreview(trail) {
+  /* aperçu boutique : le même ruban continu qu'en course, à
+     l'horizontale, avec ses motifs */
   var c = document.createElement("canvas"); c.width = 96; c.height = 60;
   var g = c.getContext("2d");
-  for (var i = 0; i < 30; i++) {
-    var t = i / 29, x = 8 + t * 80;
-    var y = 30 + Math.sin(t * 5.2) * 11 * (1 - t * 0.4) + (i % 2 ? 7 : -7) * t;
-    var r = 1.6 + t * 3.4;
-    g.fillStyle = trail.colors[i % trail.colors.length];
-    g.strokeStyle = trail.colors[i % trail.colors.length];
+  var cols = trail.colors;
+  function centerY(t) { return 30 + Math.sin(t * 4.6) * 8 * (1 - t * 0.35); }
+  function halfW(t) { return 13 * (1 - 0.45 * t); }
+  function band(offsetFrac, widthFrac, fill) {
+    g.beginPath();
+    for (var i = 0; i <= 24; i++) {
+      var t = i / 24, x = 4 + t * 88;
+      var y = centerY(t) + (offsetFrac - widthFrac / 2) * halfW(t) * 2;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    for (var j = 24; j >= 0; j--) {
+      var t2 = j / 24, x2 = 4 + t2 * 88;
+      g.lineTo(x2, centerY(t2) + (offsetFrac + widthFrac / 2) * halfW(t2) * 2);
+    }
+    g.closePath(); g.fillStyle = fill; g.fill();
+  }
+  function grad(stops) {
+    var gr = g.createLinearGradient(92, 0, 4, 0);
+    stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
+    return gr;
+  }
+  band(0, 1.16, grad([[0, hexA(cols[0], 0.22)], [1, hexA(cols[0], 0)]]));
+  if (trail.id === "rainbow") {
+    for (var b = 0; b < cols.length; b++)
+      band(-0.5 + (b + 0.5) / cols.length, 1 / cols.length + 0.02,
+           grad([[0, hexA(cols[b], 0.85)], [1, hexA(cols[b], 0.05)]]));
+  } else {
+    var order = trail.id === "fire" ? cols.slice().reverse() : cols;
+    var stops = order.map(function (col, i) {
+      var f = order.length === 1 ? 0 : i / (order.length - 1);
+      return [f * 0.85, hexA(col, 0.88 - 0.45 * f)];
+    });
+    stops.push([1, hexA(order[order.length - 1], 0)]);
+    band(0, 1, grad(stops));
+    var coreCol = trail.id === "fire" ? "#fff3b0" : cols[cols.length - 1];
+    band(0, 0.46, grad([[0, hexA(coreCol, 0.65)], [1, hexA(coreCol, 0)]]));
+  }
+  /* motifs dans le ruban */
+  for (var m = 0; m < 9; m++) {
+    var t = 0.08 + m * 0.105, x = 4 + t * 88;
+    var y = centerY(t) + Math.sin(m * 2.7) * halfW(t) * 0.55;
+    var r = 2.6 + t * 2.4;
+    g.globalAlpha = 0.95 - t * 0.55;
+    g.fillStyle = cols[m % cols.length];
+    g.strokeStyle = cols[m % cols.length];
     if (trail.shape === "bubble") {
       g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
     } else if (trail.shape === "star") {
@@ -3933,14 +5965,31 @@ function trailPreview(trail) {
       g.lineTo(x - 2, y + r); g.stroke();
     } else if (trail.shape === "leaf") {
       g.beginPath(); g.ellipse(x, y, r, r / 2, t * 4, 0, Math.PI * 2); g.fill();
-    } else if (trail.shape === "circle") {
-      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    } else {
-      g.fillRect(x - r / 1.4, y - r / 1.4, r * 1.4, r * 1.4);
+    } else if (trail.shape === "heart") {
+      g.beginPath();
+      g.moveTo(x, y + r * 0.85);
+      g.bezierCurveTo(x - r * 1.5, y - r * 0.1, x - r * 0.75, y - r * 1.25, x, y - r * 0.35);
+      g.bezierCurveTo(x + r * 0.75, y - r * 1.25, x + r * 1.5, y - r * 0.1, x, y + r * 0.85);
+      g.fill();
+    } else if (trail.shape === "note") {
+      g.beginPath(); g.ellipse(x - r * 0.3, y + r * 0.6, r * 0.6, r * 0.44, -0.4, 0, Math.PI * 2); g.fill();
+      g.fillRect(x + r * 0.16, y - r * 1.1, 1.8, r * 1.7);
+      g.beginPath();
+      g.moveTo(x + r * 0.16, y - r * 1.1); g.lineTo(x + r * 1.05, y - r * 0.75);
+      g.lineTo(x + r * 1.05, y - r * 0.25); g.lineTo(x + r * 0.16, y - r * 0.6);
+      g.closePath(); g.fill();
+    } else if (trail.shape === "confetti") {
+      g.save(); g.translate(x, y); g.rotate(m * 1.7 + t * 4);
+      g.fillRect(-r, -r * 0.4, r * 2, r * 0.8);
+      g.restore();
+    } else if (trail.id !== "rainbow") {
+      g.beginPath(); g.arc(x, y, r * 0.62, 0, Math.PI * 2); g.fill();
     }
   }
+  g.globalAlpha = 1;
   return c;
 }
+
 function shopCard(kind, item) {
   var isNone = kind === "none";
   var equipped = kind === "skin" ? equippedSkin === item.id
@@ -4053,7 +6102,7 @@ function equipSkin(id) {
 function buyOrEquip(kind, item) {
   initAudio();
   if (kind === "none") {
-    equippedTrail = null; saveEconomy(); buildShop();
+    equippedTrail = null; trailRibbon = []; saveEconomy(); buildShop();
     tone(660, 0.09, "square", 0.07); haptic(10, 0, 0.18, 35);
     return;
   }
@@ -4075,7 +6124,8 @@ function buyOrEquip(kind, item) {
     setShopMsg("", false);
     tone(880, 0.09, "square", 0.07); haptic(10, 0, 0.18, 35);
   }
-  if (kind === "skin") equipSkin(item.id); else equippedTrail = item.id;
+  if (kind === "skin") equipSkin(item.id);
+  else { equippedTrail = item.id; trailRibbon = []; }
   saveEconomy();
   updateCoinHud(true);
   buildShop();
@@ -4105,7 +6155,7 @@ function submitDevCode() {
   }
 }
 function openShop() {
-  if (state !== "menu" || shopOpen) return;
+  if (state !== "menu" || shopOpen || profileOpen) return;
   shopOpen = true;
   closeSettings();
   setShopMsg("", false);
@@ -4193,6 +6243,24 @@ document.addEventListener("keydown", function (e) {
     else if (e.code === "Escape") { e.preventDefault(); closeShop(); }
     return;
   }
+  /* Coupes ouvertes : flèches pour choisir, Entrée valide (clic
+     natif sur le bouton focalisé), Échap ferme. */
+  if (cupsOpen) {
+    if (e.code === "Escape") { e.preventDefault(); if (!e.repeat) closeCups(); }
+    else if (e.code === "ArrowLeft" || e.code === "ArrowUp") {
+      e.preventDefault(); if (!e.repeat) moveCupFocus(-1);
+    } else if (e.code === "ArrowRight" || e.code === "ArrowDown") {
+      e.preventDefault(); if (!e.repeat) moveCupFocus(1);
+    } else if (e.code === "Space") e.preventDefault();
+    return;
+  }
+  /* Profil ouvert : Échap ou Entrée ferment, le reste est ignoré. */
+  if (profileOpen) {
+    if (e.code === "Escape" || e.code === "Enter") {
+      e.preventDefault(); if (!e.repeat) closeProfile();
+    }
+    return;
+  }
   /* Boutique ouverte : flèches pour naviguer entre les cartes,
      Entrée valide le bouton focalisé (clic natif), Échap ferme.
      Rien ne doit lancer la course ni diriger la voiture. */
@@ -4217,6 +6285,12 @@ document.addEventListener("keydown", function (e) {
     }
     return;
   }
+  if (state === "replay") {
+    if (e.code === "Escape" || e.code === "Enter" || e.code === "Space") {
+      e.preventDefault(); if (!e.repeat) endReplay();
+    }
+    return;
+  }
   if (KEYMAP[e.code]) { input[KEYMAP[e.code]] = true; e.preventDefault(); initAudio(); }
   /* appuis francs (pas les répétitions de touche tenue) pour la
      séquence secrète gauche-droite-gauche-droite */
@@ -4232,7 +6306,7 @@ document.addEventListener("keydown", function (e) {
        qui relançait le compte à rebours à chaque répétition de touche */
     e.preventDefault();
     if (e.repeat) return;
-    if (state === "menu") startRace();
+    if (state === "menu") startClassic();
     else if (state === "over") activateOverSel();
     else if (state === "pause") activatePauseSel();
   }
@@ -4244,6 +6318,10 @@ document.addEventListener("keydown", function (e) {
     if (state === "over") backToMenu(); else togglePause();
   }
   if (e.code === "KeyM") toggleSound();
+  if (e.code === "KeyC" && state === "menu") openCups();
+  if (e.code === "KeyE" && state === "menu") startEndurance();
+  if (e.code === "KeyG" && state === "menu") openProfile();
+  if (e.code === "KeyF" && state !== "menu") capturePhoto();
 });
 document.addEventListener("keyup", function (e) {
   if (e.target && e.target.id === "devInput") return;
@@ -4252,6 +6330,8 @@ document.addEventListener("keyup", function (e) {
 /* Pas de scroll de page pendant le jeu, sauf dans la boutique. */
 document.addEventListener("touchmove", function (e) {
   if (shopOpen && e.target.closest && e.target.closest("#shopScroll")) return;
+  if (profileOpen && e.target.closest && e.target.closest("#profileScroll")) return;
+  if (cupsOpen && e.target.closest && e.target.closest("#cupScroll")) return;
   e.preventDefault();
 }, { passive: false });
 
@@ -4382,7 +6462,15 @@ function pollGamepad() {
   /* le premier appui réveille la manette : il ne déclenche aucune action */
   if (!isNew) {
     if (aEdge || startEdge) initAudio();
-    if (shopOpen) {
+    if (cupsOpen) {
+      if (leftEdge || upEdge || stickEdgeX < 0 || stickEdge < 0) moveCupFocus(-1);
+      else if (rightEdge || downEdge || stickEdgeX > 0 || stickEdge > 0) moveCupFocus(1);
+      if (bEdge) closeCups();
+      else if (aEdge && document.activeElement &&
+               document.activeElement.click) document.activeElement.click();
+    } else if (profileOpen) {
+      if (bEdge || aEdge) closeProfile();
+    } else if (shopOpen) {
       /* boutique : croix/stick pour naviguer, A valide, B ferme */
       if (leftEdge || stickEdgeX < 0) moveShopFocus(-1, 0);
       else if (rightEdge || stickEdgeX > 0) moveShopFocus(1, 0);
@@ -4398,15 +6486,17 @@ function pollGamepad() {
       else if (upEdge || leftEdge || stickEdge < 0) movePauseSel(-1);
       if (startEdge || bEdge) togglePause();
       else if (aEdge) activatePauseSel();
+    } else if (state === "replay") {
+      if (aEdge || bEdge || startEdge) endReplay();
     } else if (state === "over") {
       if (downEdge || rightEdge || stickEdge > 0) moveOverSel(1);
       else if (upEdge || leftEdge || stickEdge < 0) moveOverSel(-1);
       if (aEdge || startEdge) activateOverSel();
     } else if (xEdge && state === "menu") openShop();
-    else if ((aEdge || startEdge) && state === "menu") startRace();
+    else if ((aEdge || startEdge) && state === "menu") startClassic();
     else if (startEdge && (state === "race" || state === "countdown")) togglePause();
-    if (!shopOpen && yEdge) toggleCrt();
-    if (!shopOpen && backEdge) toggleSound();
+    if (!shopOpen && !profileOpen && !cupsOpen && yEdge) toggleCrt();
+    if (!shopOpen && !profileOpen && !cupsOpen && backEdge) toggleSound();
   }
   refreshPadStatus();
 }
@@ -4446,7 +6536,8 @@ function finishCountdown() {
   lastPos = racePosition();
 }
 function beginRace(stageOverride, delayMs) {
-  if (state === "countdown" || state === "race" || shopOpen) return;
+  if (state === "countdown" || state === "race" || state === "replay" || shopOpen || profileOpen) return;
+  closeCups();
   initAudio();
   closeSettings();
   haptic(24, 0.15, 0.4, 80);
@@ -4454,6 +6545,7 @@ function beginRace(stageOverride, delayMs) {
   document.getElementById("menuOverlay").classList.add("hidden");
   document.getElementById("overOverlay").classList.add("hidden");
   document.getElementById("pauseOverlay").classList.add("hidden");
+  document.getElementById("replayBar").classList.remove("show");
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   var delay = delayMs || 3000;
   state = "countdown"; countdownT = delay / 1000;
@@ -4464,18 +6556,43 @@ function beginRace(stageOverride, delayMs) {
   engineStartSound();
   tone(440, 0.16, "square", 0.14, 0.0);
 }
+function startClassic() {
+  if (cupsOpen) return;
+  raceLaps = 1;
+  startRace();
+}
+function startEndurance() {
+  if (state !== "menu" && state !== "over") return;
+  if (shopOpen || profileOpen || cupsOpen) return;
+  cup = null;
+  raceLaps = 2;             /* 2 tours, mêmes bots, même équilibrage */
+  beginRace(null, 3000);
+}
 function startRace() {
   /* Garde anti-redémarrage : sur PC, le bouton garde le focus après le
      clic, et Entrée le « recliquait » en boucle. beginRace garde aussi. */
-  if (state === "countdown" || state === "race") return;
+  if (state === "countdown" || state === "race" || state === "replay") return;
+  if (state === "over" && cup && cup.done) { startCup(cup.cupIdx); return; }
+  cup = null;   /* course simple : pas de coupe en cours */
   beginRace(null, 3000);
 }
 /* Sélection au clavier / à la manette sur les écrans de pause et de
    résultats : le bouton choisi est cerclé d'or (.sel), Entrée ou A le
    valide. Le tactile et la souris cliquent directement, et le survol
    déplace aussi la sélection pour rester cohérent. */
-var PAUSE_BTNS = ["btnResume", "btnPauseRestart", "btnPauseToMenu"];
-var OVER_BTNS = ["btnRestart", "btnToMenu"];
+var PAUSE_BTNS = ["btnResume", "btnPauseRestart", "btnPhoto", "btnPauseToMenu"];
+var OVER_BTNS = ["btnReplay", "btnRestart", "btnToMenu"];
+/* Résultats : Replay toujours là ; en coupe, « Course
+   suivante » remplace « Rejouer » jusqu'au podium. */
+function refreshOverBtns() {
+  var inCup = cup && !cup.done;
+  OVER_BTNS = inCup ? ["btnReplay", "btnNext", "btnToMenu"]
+                    : ["btnReplay", "btnRestart", "btnToMenu"];
+  document.getElementById("btnNext").style.display = inCup ? "" : "none";
+  document.getElementById("btnRestart").style.display = inCup ? "none" : "";
+  if (overSel >= OVER_BTNS.length) overSel = OVER_BTNS.length - 1;
+  paintSel(OVER_BTNS, overSel);
+}
 var pauseSel = 0, overSel = 0;
 function paintSel(ids, sel) {
   for (var i = 0; i < ids.length; i++)
@@ -4501,23 +6618,31 @@ function activatePauseSel() {
   if (state !== "pause") return;
   if (pauseSel === 0) togglePause();          /* reprendre */
   else if (pauseSel === 1) restartFromPause();
+  else if (pauseSel === 2) capturePhoto();
   else backToMenu();
 }
 function activateOverSel() {
   if (state !== "over") return;
-  if (overSel === 0) startRace();             /* rejouer */
+  var id = OVER_BTNS[overSel];
+  if (id === "btnReplay") startReplay();
+  else if (id === "btnNext") nextCupRace();
+  else if (id === "btnRestart") startRace();
   else backToMenu();
 }
 /* Recommencer depuis la pause : nouvelle course immédiate (compte à
    rebours compris), sur la map des paramètres — fixe ou aléatoire. */
 function restartFromPause() {
   if (state !== "pause") return;
-  beginRace(null, 3000);
+  /* en coupe, on recommence la même course, sur la même map */
+  beginRace(cup && !cup.done ? cupMaps()[cup.idx] + 1 : null, 3000);
 }
 /* Retour au menu : abandonne la course en cours (ou quitte les
    résultats) et repose les voitures sur la grille, musique du menu,
    langue et map choisies conservées. */
 function backToMenu() {
+  cup = null;   /* retour au menu = coupe abandonnée */
+  raceLaps = 1;
+  document.getElementById("replayBar").classList.remove("show");
   clearCountdownTimers();
   countdownPausedAt = 0;
   input.left = input.right = input.gas = input.brake = false;
@@ -4615,10 +6740,17 @@ document.getElementById("btnHaptics").addEventListener("click", toggleHaptics);
 })();
 setSettingsOpen(false);
 refreshSettingsBtns();
-document.getElementById("btnStart").addEventListener("click", startRace);
+document.getElementById("btnStart").addEventListener("click", startClassic);
+document.getElementById("btnEndurance").addEventListener("click", startEndurance);
+document.getElementById("btnCups").addEventListener("click", function () { initAudio(); openCups(); });
+document.getElementById("btnCupClose").addEventListener("click", closeCups);
+document.getElementById("btnReplay").addEventListener("click", startReplay);
+document.getElementById("btnNext").addEventListener("click", nextCupRace);
+document.getElementById("btnSkipReplay").addEventListener("click", endReplay);
 document.getElementById("btnRestart").addEventListener("click", startRace);
 document.getElementById("btnResume").addEventListener("click", togglePause);
 document.getElementById("btnPauseRestart").addEventListener("click", restartFromPause);
+document.getElementById("btnPhoto").addEventListener("click", capturePhoto);
 document.getElementById("btnPauseToMenu").addEventListener("click", backToMenu);
 document.getElementById("btnPause").addEventListener("click", togglePause);
 document.getElementById("btnToMenu").addEventListener("click", backToMenu);
@@ -4627,8 +6759,11 @@ document.getElementById("btnToMenu").addEventListener("click", backToMenu);
 PAUSE_BTNS.forEach(function (id, i) {
   document.getElementById(id).addEventListener("pointerenter", function () { setPauseSel(i); });
 });
-OVER_BTNS.forEach(function (id, i) {
-  document.getElementById(id).addEventListener("pointerenter", function () { setOverSel(i); });
+["btnReplay", "btnNext", "btnRestart", "btnToMenu"].forEach(function (id) {
+  document.getElementById(id).addEventListener("pointerenter", function () {
+    var i = OVER_BTNS.indexOf(id);
+    if (i >= 0) setOverSel(i);
+  });
 });
 setPauseSel(0); setOverSel(0);
 /* Pas de pause automatique sur visibilitychange : dans le panneau
@@ -4658,6 +6793,13 @@ stage = mapChoice === "random"
   : mapChoice + 1;
 buildColorChips(); /* palette de couleurs dans les paramètres */
 applyLanguage();   /* langue gardée + chips à jour, dès la première image */
+/* écran de chargement bref, qui s'efface tout seul (ou au toucher) */
+(function () {
+  var splash = document.getElementById("splash");
+  function hideSplash() { splash.classList.add("hidden"); }
+  splash.addEventListener("pointerdown", hideSplash);
+  setTimeout(hideSplash, 750);
+})();
 var lastT = performance.now(), lastFrameAt = lastT;
 function frame(now) {
   lastFrameAt = now;
